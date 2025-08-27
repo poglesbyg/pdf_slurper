@@ -56,27 +56,68 @@
     <div x-show="submission && !loading" class="space-y-6">
         <!-- Metadata Card -->
         <div class="bg-white shadow rounded-lg p-6">
-            <h2 class="text-lg font-medium text-gray-900 mb-4">Submission Information</h2>
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-medium text-gray-900">Submission Information</h2>
+                <div class="flex space-x-2">
+                    <button 
+                        x-show="!editMode"
+                        @click="editMode = true"
+                        class="btn-secondary text-sm">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                        </svg>
+                        Edit
+                    </button>
+                    <button 
+                        x-show="editMode"
+                        @click="saveSubmission()"
+                        class="btn-success text-sm">
+                        Save
+                    </button>
+                    <button 
+                        x-show="editMode"
+                        @click="cancelEdit()"
+                        class="btn-secondary text-sm">
+                        Cancel
+                    </button>
+                </div>
+            </div>
             <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Identifier</dt>
-                    <dd class="text-sm text-gray-900" x-text="submission?.metadata?.identifier || '-'"></dd>
+                    <dd x-show="!editMode" class="text-sm text-gray-900" x-text="submission?.metadata?.identifier || '-'"></dd>
+                    <input x-show="editMode" type="text" x-model="editData.identifier" class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 w-full">
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Service Requested</dt>
-                    <dd class="text-sm text-gray-900" x-text="submission?.metadata?.service_requested || '-'"></dd>
+                    <dd x-show="!editMode" class="text-sm text-gray-900" x-text="submission?.metadata?.service_requested || '-'"></dd>
+                    <input x-show="editMode" type="text" x-model="editData.service_requested" class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 w-full">
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Requester</dt>
-                    <dd class="text-sm text-gray-900" x-text="submission?.metadata?.requester || '-'"></dd>
+                    <dd x-show="!editMode" class="text-sm text-gray-900" x-text="submission?.metadata?.requester || '-'"></dd>
+                    <input x-show="editMode" type="text" x-model="editData.requester" class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 w-full">
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Email</dt>
-                    <dd class="text-sm text-gray-900" x-text="submission?.metadata?.requester_email || '-'"></dd>
+                    <dd x-show="!editMode" class="text-sm text-gray-900" x-text="submission?.metadata?.requester_email || '-'"></dd>
+                    <input x-show="editMode" type="email" x-model="editData.requester_email" class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 w-full">
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Lab</dt>
-                    <dd class="text-sm text-gray-900" x-text="submission?.metadata?.lab || '-'"></dd>
+                    <dd x-show="!editMode" class="text-sm text-gray-900" x-text="submission?.metadata?.lab || '-'"></dd>
+                    <input x-show="editMode" type="text" x-model="editData.lab" class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 w-full">
+                </div>
+                <div>
+                    <dt class="text-sm font-medium text-gray-500">Storage Location</dt>
+                    <dd x-show="!editMode" class="text-sm text-gray-900">
+                        <span x-show="submission?.metadata?.storage_location" 
+                              x-text="submission.metadata.storage_location"
+                              class="inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-medium bg-blue-100 text-blue-800">
+                        </span>
+                        <span x-show="!submission?.metadata?.storage_location" class="text-gray-400">Not specified</span>
+                    </dd>
+                    <input x-show="editMode" type="text" x-model="editData.storage_location" placeholder="e.g., Lab 101 - Freezer A" class="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 w-full">
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">Created</dt>
@@ -109,7 +150,17 @@
             <div class="px-6 py-4 border-b border-gray-200">
                 <div class="flex items-center justify-between">
                     <h2 class="text-lg font-medium text-gray-900">Samples</h2>
-                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-blue-100 text-blue-800" x-text="`${samples.length} samples`"></span>
+                    <div class="flex items-center space-x-3">
+                        <span class="px-3 py-1 text-sm font-semibold rounded-full bg-blue-100 text-blue-800" x-text="`${samples.length} samples`"></span>
+                        <button 
+                            @click="showAddSampleForm = true"
+                            class="btn-primary text-sm">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Add Sample
+                        </button>
+                    </div>
                 </div>
             </div>
             
@@ -134,6 +185,7 @@
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Conc. (ng/µL)</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">A260/A280</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
@@ -152,6 +204,10 @@
                                               'bg-red-100 text-red-800': sample.status === 'failed'
                                           }"
                                           class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full"></span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button @click="editSample(sample)" class="text-blue-600 hover:text-blue-900 mr-3">Edit</button>
+                                    <button @click="deleteSample(sample.id)" class="text-red-600 hover:text-red-900">Delete</button>
                                 </td>
                             </tr>
                         </template>
@@ -184,6 +240,76 @@
             </div>
         </div>
     </div>
+    
+    <!-- Add/Edit Sample Modal -->
+    <div x-show="showAddSampleForm || editingSample" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 bg-gray-500 bg-opacity-75 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <h3 class="text-lg font-bold text-gray-900 mb-4" x-text="editingSample ? 'Edit Sample' : 'Add New Sample'"></h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Sample Name *</label>
+                    <input type="text" x-model="sampleForm.name" required
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Volume (µL)</label>
+                    <input type="number" x-model="sampleForm.volume_ul" step="0.01"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Concentration (ng/µL)</label>
+                    <input type="number" x-model="sampleForm.qubit_ng_per_ul" step="0.01"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">A260/A280 Ratio</label>
+                    <input type="number" x-model="sampleForm.a260_a280" step="0.01" min="0" max="3"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">A260/A230 Ratio</label>
+                    <input type="number" x-model="sampleForm.a260_a230" step="0.01" min="0" max="3"
+                           class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Status</label>
+                    <select x-model="sampleForm.status"
+                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        <option value="pending">Pending</option>
+                        <option value="processing">Processing</option>
+                        <option value="completed">Completed</option>
+                        <option value="failed">Failed</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Notes</label>
+                    <textarea x-model="sampleForm.notes" rows="3"
+                              class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-3 mt-6">
+                <button @click="closeSampleForm()" class="btn-secondary">Cancel</button>
+                <button @click="saveSample()" class="btn-primary">
+                    <span x-text="editingSample ? 'Update' : 'Create'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
@@ -196,6 +322,20 @@ function submissionDetail(submissionId) {
         loading: true,
         loadingSamples: false,
         error: null,
+        editMode: false,
+        editData: {},
+        showAddSampleForm: false,
+        editingSample: null,
+        sampleForm: {
+            name: '',
+            volume_ul: null,
+            qubit_ng_per_ul: null,
+            nanodrop_ng_per_ul: null,
+            a260_a280: null,
+            a260_a230: null,
+            status: 'pending',
+            notes: ''
+        },
         
         async loadSubmission() {
             this.loading = true;
@@ -208,8 +348,9 @@ function submissionDetail(submissionId) {
                     throw new Error(`Failed to load submission: ${response.statusText}`);
                 }
                 this.submission = await response.json();
+                this.editData = {...this.submission.metadata};
                 
-                // Load samples from legacy database
+                // Load samples
                 this.loadSamples();
                 
             } catch (error) {
@@ -223,13 +364,11 @@ function submissionDetail(submissionId) {
         async loadSamples() {
             this.loadingSamples = true;
             try {
-                // Get samples from the API
                 const response = await fetch(`/api/v1/submissions/${submissionId}/samples`);
                 if (response.ok) {
                     const data = await response.json();
                     this.samples = data.items || [];
                 } else {
-                    // Fallback: samples might be in the submission object
                     this.samples = this.submission?.samples || [];
                 }
             } catch (error) {
@@ -238,6 +377,120 @@ function submissionDetail(submissionId) {
             } finally {
                 this.loadingSamples = false;
             }
+        },
+        
+        async saveSubmission() {
+            try {
+                const response = await fetch(`/api/v1/submissions/${submissionId}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(this.editData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to update submission');
+                }
+                
+                this.submission = await response.json();
+                this.editMode = false;
+                showFlash('Submission updated successfully', 'success');
+            } catch (error) {
+                showFlash('Failed to update submission', 'error');
+            }
+        },
+        
+        cancelEdit() {
+            this.editMode = false;
+            this.editData = {...this.submission.metadata};
+        },
+        
+        editSample(sample) {
+            this.editingSample = sample;
+            this.sampleForm = {
+                name: sample.name || '',
+                volume_ul: sample.volume_ul,
+                qubit_ng_per_ul: sample.qubit_ng_per_ul,
+                nanodrop_ng_per_ul: sample.nanodrop_ng_per_ul,
+                a260_a280: sample.a260_a280,
+                a260_a230: sample.a260_a230,
+                status: sample.status || 'pending',
+                notes: sample.notes || ''
+            };
+        },
+        
+        async saveSample() {
+            if (!this.sampleForm.name) {
+                showFlash('Sample name is required', 'error');
+                return;
+            }
+            
+            try {
+                const url = this.editingSample 
+                    ? `/api/v1/submissions/${submissionId}/samples/${this.editingSample.id}`
+                    : `/api/v1/submissions/${submissionId}/samples`;
+                    
+                const method = this.editingSample ? 'PATCH' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(this.sampleForm)
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to save sample');
+                }
+                
+                showFlash(
+                    this.editingSample ? 'Sample updated successfully' : 'Sample created successfully',
+                    'success'
+                );
+                
+                this.closeSampleForm();
+                this.loadSamples();
+            } catch (error) {
+                showFlash('Failed to save sample', 'error');
+            }
+        },
+        
+        async deleteSample(sampleId) {
+            if (!confirm('Are you sure you want to delete this sample?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/v1/submissions/${submissionId}/samples/${sampleId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to delete sample');
+                }
+                
+                showFlash('Sample deleted successfully', 'success');
+                this.loadSamples();
+            } catch (error) {
+                showFlash('Failed to delete sample', 'error');
+            }
+        },
+        
+        closeSampleForm() {
+            this.showAddSampleForm = false;
+            this.editingSample = null;
+            this.sampleForm = {
+                name: '',
+                volume_ul: null,
+                qubit_ng_per_ul: null,
+                nanodrop_ng_per_ul: null,
+                a260_a280: null,
+                a260_a230: null,
+                status: 'pending',
+                notes: ''
+            };
         },
         
         formatDate(dateString) {
@@ -270,7 +523,6 @@ function submissionDetail(submissionId) {
         
         async exportCSV() {
             try {
-                // Convert samples to CSV
                 if (this.samples.length === 0) {
                     showFlash('No samples to export', 'warning');
                     return;
