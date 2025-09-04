@@ -3,261 +3,236 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Upload PDF - PDF Slurper</title>
-    <script src="/config.js"></script>
+    <title>Upload - PDF Slurper</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="/config.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
 <body class="bg-gray-50">
-    <div x-data="uploadApp()" class="min-h-screen">
-        <!-- Navigation -->
-        <nav class="bg-white shadow-sm border-b">
-            <div class="container mx-auto px-4">
-                <div class="flex justify-between items-center h-16">
-                    <div class="flex items-center space-x-8">
-                        <h1 class="text-xl font-semibold text-gray-900">PDF Slurper v2</h1>
-                        <div class="flex space-x-4">
-                            <a href="/dashboard.html" class="text-gray-600 hover:text-gray-900">Dashboard</a>
-                            <a href="/upload.html" class="text-blue-600 font-medium">Upload</a>
-                            <a href="/submissions.html" class="text-gray-600 hover:text-gray-900">Submissions</a>
-                        </div>
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <div class="flex-shrink-0 flex items-center">
+                        <h1 class="text-xl font-bold text-gray-900">PDF Slurper</h1>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <a href="/" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Dashboard
+                        </a>
+                        <a href="/submissions" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Submissions
+                        </a>
+                        <a href="/upload" class="border-indigo-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Upload
+                        </a>
                     </div>
                 </div>
             </div>
-        </nav>
+        </div>
+    </nav>
 
-        <!-- Main Content -->
-        <main class="container mx-auto px-4 py-8 max-w-3xl">
-            <div class="bg-white rounded-lg shadow">
-                <div class="px-6 py-4 border-b">
-                    <h2 class="text-lg font-semibold text-gray-900">Upload PDF</h2>
-                </div>
-                
-                <div class="p-6">
-                    <!-- File Upload Area -->
-                    <div 
-                        @drop.prevent="handleDrop($event)"
-                        @dragover.prevent="isDragging = true"
-                        @dragleave.prevent="isDragging = false"
-                        :class="isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300'"
-                        class="border-2 border-dashed rounded-lg p-8 text-center transition-colors"
-                    >
-                        <div x-show="!selectedFile">
-                            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                            <p class="mt-2 text-sm text-gray-600">
-                                <label for="file-upload" class="cursor-pointer text-blue-600 hover:text-blue-500">
-                                    <span>Upload a file</span>
-                                    <input id="file-upload" name="file-upload" type="file" accept=".pdf" class="sr-only" @change="handleFileSelect($event)">
-                                </label>
-                                or drag and drop
-                            </p>
-                            <p class="text-xs text-gray-500">PDF files only</p>
-                        </div>
-                        
-                        <div x-show="selectedFile" class="space-y-2">
-                            <svg class="mx-auto h-12 w-12 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9 2a2 2 0 00-2 2v8a2 2 0 002 2h6a2 2 0 002-2V6.414A2 2 0 0016.414 5L14 2.586A2 2 0 0012.586 2H9z"/>
-                                <path d="M3 8a2 2 0 012-2v10h8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
-                            </svg>
-                            <p class="text-sm font-medium text-gray-900" x-text="selectedFile?.name"></p>
-                            <p class="text-xs text-gray-500" x-text="formatFileSize(selectedFile?.size)"></p>
-                            <button @click="selectedFile = null" class="text-sm text-red-600 hover:text-red-500">Remove</button>
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div x-data="uploadApp()" x-init="init()">
+            <!-- Header -->
+            <div class="px-4 sm:px-0 mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Upload PDF</h2>
+                <p class="mt-1 text-sm text-gray-600">Upload a laboratory PDF for processing</p>
+            </div>
+
+            <!-- Upload Form -->
+            <div class="bg-white shadow rounded-lg p-6">
+                <form @submit.prevent="uploadFile()">
+                    <!-- File Selection -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            PDF File
+                        </label>
+                        <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                            <div class="space-y-1 text-center">
+                                <template x-if="!selectedFile">
+                                    <div>
+                                        <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                        <div class="flex text-sm text-gray-600">
+                                            <label for="file-upload" class="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-indigo-500">
+                                                <span>Upload a file</span>
+                                                <input id="file-upload" name="file-upload" type="file" class="sr-only" @change="handleFileSelect($event)" accept=".pdf">
+                                            </label>
+                                            <p class="pl-1">or drag and drop</p>
+                                        </div>
+                                        <p class="text-xs text-gray-500">PDF up to 50MB</p>
+                                    </div>
+                                </template>
+                                <template x-if="selectedFile">
+                                    <div>
+                                        <p class="text-sm text-gray-900" x-text="selectedFile.name"></p>
+                                        <p class="text-xs text-gray-500" x-text="formatFileSize(selectedFile.size)"></p>
+                                        <button type="button" @click="selectedFile = null" class="mt-2 text-sm text-red-600 hover:text-red-500">
+                                            Remove file
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Storage Location -->
-                    <div class="mt-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">
-                            Storage Location <span class="text-red-500">*</span>
+                    <div class="mb-6">
+                        <label for="storage_location" class="block text-sm font-medium text-gray-700">
+                            Storage Location
                         </label>
-                        <input 
-                            type="text" 
-                            x-model="storageLocation" 
-                            placeholder="e.g., Building A - Room 101 - Freezer 3"
-                            class="w-full rounded-md border-gray-300 shadow-sm text-sm"
-                            required
-                        >
-                        <p class="mt-1 text-xs text-gray-500">Specify where the samples will be stored</p>
+                        <input type="text" id="storage_location" x-model="storageLocation" 
+                               class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2 border"
+                               placeholder="e.g., Freezer A, Shelf 2">
                     </div>
 
-                    <!-- Options -->
-                    <div class="mt-6 space-y-4">
+                    <!-- QC Options -->
+                    <div class="mb-6">
                         <label class="flex items-center">
-                            <input type="checkbox" x-model="options.force" class="rounded text-blue-600">
-                            <span class="ml-2 text-sm text-gray-700">Force reprocessing if file exists</span>
+                            <input type="checkbox" x-model="autoQC" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                            <span class="ml-2 text-sm text-gray-700">Run automatic QC validation</span>
                         </label>
-                        
-                        <label class="flex items-center">
-                            <input type="checkbox" x-model="options.autoQC" class="rounded text-blue-600">
-                            <span class="ml-2 text-sm text-gray-700">Apply quality control thresholds</span>
-                        </label>
-                        
-                        <div x-show="options.autoQC" class="ml-6 space-y-3 border-l-2 border-gray-200 pl-4">
-                            <div>
-                                <label class="text-sm text-gray-600">Min Concentration (ng/µL)</label>
-                                <input type="number" x-model="options.minConcentration" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
-                            </div>
-                            <div>
-                                <label class="text-sm text-gray-600">Min Volume (µL)</label>
-                                <input type="number" x-model="options.minVolume" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
-                            </div>
-                            <div>
-                                <label class="text-sm text-gray-600">Min A260/A280 Ratio</label>
-                                <input type="number" step="0.1" x-model="options.minRatio" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm">
-                            </div>
-                        </div>
                     </div>
 
                     <!-- Submit Button -->
-                    <div class="mt-6">
-                        <button 
-                            @click="submitForm()"
-                            :disabled="!selectedFile || !storageLocation || isProcessing"
-                            :class="(!selectedFile || !storageLocation || isProcessing) ? 'bg-gray-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'"
-                            class="w-full text-white font-medium py-2 px-4 rounded-lg transition-colors"
-                        >
-                            <span x-show="!isProcessing">Upload and Process PDF</span>
-                            <span x-show="isProcessing" class="flex items-center justify-center">
-                                <svg class="animate-spin h-5 w-5 mr-3" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                Processing...
-                            </span>
+                    <div class="flex justify-end">
+                        <button type="submit" 
+                                :disabled="!selectedFile || uploading"
+                                class="bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span x-show="!uploading">Upload PDF</span>
+                            <span x-show="uploading">Uploading...</span>
                         </button>
                     </div>
+                </form>
 
-                    <!-- Result Display -->
-                    <div x-show="result" class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-                        <h3 class="font-medium text-green-900 mb-2">Processing Complete!</h3>
-                        <dl class="space-y-1 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-gray-600">Submission ID:</dt>
-                                <dd class="font-mono text-gray-900" x-text="result?.id"></dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-600">Samples Extracted:</dt>
-                                <dd class="font-medium text-gray-900" x-text="result?.sample_count"></dd>
-                            </div>
-                            <div class="flex justify-between">
-                                <dt class="text-gray-600">Processing Time:</dt>
-                                <dd class="text-gray-900"><span x-text="result?.processing_time"></span>s</dd>
-                            </div>
-                        </dl>
-                        <div class="mt-3 pt-3 border-t border-green-200">
-                            <button @click="viewResult()" class="text-blue-600 hover:text-blue-700 text-sm font-medium">View Details →</button>
-                        </div>
-                    </div>
+                <!-- Upload Result -->
+                <div x-show="uploadResult" x-cloak class="mt-6 p-4 rounded-md" :class="uploadSuccess ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'">
+                    <p x-text="uploadMessage"></p>
+                    <template x-if="uploadSuccess && submissionId">
+                        <a :href="'/submission.html?id=' + submissionId" class="mt-2 inline-block text-indigo-600 hover:text-indigo-500">
+                            View Submission →
+                        </a>
+                    </template>
+                </div>
 
-                    <!-- Error Display -->
-                    <div x-show="error" class="mt-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-                        <h3 class="font-medium text-red-900 mb-1">Error</h3>
-                        <p class="text-sm text-red-700" x-text="error"></p>
-                    </div>
+                <!-- Debug Info (remove in production) -->
+                <div x-show="uploadError" x-cloak class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded text-sm">
+                    <p class="font-semibold text-yellow-800">Debug Info:</p>
+                    <p class="text-yellow-700" x-text="uploadError"></p>
                 </div>
             </div>
-        </main>
-    </div>
+        </div>
+    </main>
 
     <script>
         function uploadApp() {
             return {
                 selectedFile: null,
                 storageLocation: '',
-                isDragging: false,
-                isProcessing: false,
-                result: null,
-                error: null,
-                options: {
-                    force: false,
-                    autoQC: false,
-                    minConcentration: 10.0,
-                    minVolume: 20.0,
-                    minRatio: 1.8
+                autoQC: true,
+                uploading: false,
+                uploadResult: false,
+                uploadSuccess: false,
+                uploadMessage: '',
+                uploadError: '',
+                submissionId: null,
+                
+                init() {
+                    console.log('Upload app initialized');
                 },
-
-                handleDrop(event) {
-                    this.isDragging = false;
-                    const files = event.dataTransfer.files;
-                    if (files.length > 0 && files[0].type === 'application/pdf') {
-                        this.selectedFile = files[0];
-                    }
-                },
-
+                
                 handleFileSelect(event) {
-                    const files = event.target.files;
-                    if (files.length > 0) {
-                        this.selectedFile = files[0];
+                    const file = event.target.files[0];
+                    if (file) {
+                        // Validate it's a PDF
+                        if (!file.name.toLowerCase().endsWith('.pdf')) {
+                            this.uploadError = 'Please select a PDF file';
+                            this.uploadResult = true;
+                            this.uploadSuccess = false;
+                            this.uploadMessage = 'Only PDF files are allowed';
+                            return;
+                        }
+                        this.selectedFile = file;
+                        this.uploadError = '';
+                        this.uploadResult = false;
                     }
                 },
-
+                
                 formatFileSize(bytes) {
-                    if (!bytes) return '';
-                    const kb = bytes / 1024;
-                    if (kb < 1024) return `${kb.toFixed(1)} KB`;
-                    return `${(kb / 1024).toFixed(1)} MB`;
+                    if (bytes < 1024) return bytes + ' B';
+                    if (bytes < 1048576) return Math.round(bytes / 1024) + ' KB';
+                    return Math.round(bytes / 1048576) + ' MB';
                 },
-
-                async submitForm() {
+                
+                async uploadFile() {
                     if (!this.selectedFile) {
-                        this.error = 'Please select a PDF file';
+                        console.error('No file selected');
                         return;
                     }
                     
-                    if (!this.storageLocation.trim()) {
-                        this.error = 'Please enter a storage location';
-                        return;
-                    }
+                    console.log('Starting upload for file:', this.selectedFile.name);
+                    this.uploading = true;
+                    this.uploadResult = false;
+                    this.uploadError = '';
                     
-                    this.isProcessing = true;
-                    this.error = null;
-                    this.result = null;
-                    const startTime = Date.now();
+                    const formData = new FormData();
+                    formData.append('pdf_file', this.selectedFile);
+                    formData.append('storage_location', this.storageLocation || 'Default Location');
+                    // Convert boolean to string for FormData
+                    formData.append('auto_qc', this.autoQC ? 'true' : 'false');
+                    formData.append('force', 'false');
+                    formData.append('min_concentration', '10.0');
+                    formData.append('min_volume', '20.0');
+                    formData.append('min_ratio', '1.8');
+                    formData.append('evaluator', '');
                     
                     try {
-                        const formData = new FormData();
-                        formData.append('pdf_file', this.selectedFile);
-                        formData.append('storage_location', this.storageLocation);
-                        formData.append('force', this.options.force);
+                        const url = window.API_CONFIG.getApiUrl('/api/v1/submissions/');
+                        console.log('Uploading to:', url);
                         
-                        if (this.options.autoQC) {
-                            formData.append('auto_qc', 'true');
-                            formData.append('min_concentration', this.options.minConcentration);
-                            formData.append('min_volume', this.options.minVolume);
-                            formData.append('min_ratio', this.options.minRatio);
-                        }
-                        
-                        const response = await fetch(window.API_CONFIG.getApiUrl('api/v1/submissions/'), {
+                        const response = await fetch(url, {
                             method: 'POST',
                             body: formData
                         });
                         
-                        if (!response.ok) {
-                            const error = await response.json().catch(() => ({}));
-                            throw new Error(error.detail || `HTTP ${response.status}`);
+                        console.log('Response status:', response.status);
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            console.log('Upload successful:', data);
+                            this.uploadSuccess = true;
+                            this.uploadMessage = 'PDF uploaded successfully!';
+                            this.submissionId = data.id;
+                            // Reset form
+                            this.selectedFile = null;
+                            this.storageLocation = '';
+                            // Clear file input
+                            document.getElementById('file-upload').value = '';
+                        } else {
+                            const errorText = await response.text();
+                            console.error('Upload failed:', errorText);
+                            this.uploadSuccess = false;
+                            this.uploadMessage = 'Upload failed. Please try again.';
+                            this.uploadError = `Server responded with ${response.status}: ${errorText}`;
                         }
-                        
-                        const result = await response.json();
-                        this.result = {
-                            ...result,
-                            processing_time: ((Date.now() - startTime) / 1000).toFixed(1)
-                        };
-                        
                     } catch (error) {
-                        this.error = error.message;
+                        console.error('Upload error:', error);
+                        this.uploadSuccess = false;
+                        this.uploadMessage = 'Network error. Please try again.';
+                        this.uploadError = error.toString();
                     } finally {
-                        this.isProcessing = false;
-                    }
-                },
-
-                viewResult() {
-                    if (this.result?.id) {
-                        window.location.href = `/submission.html?id=${this.result.id}`;
+                        this.uploading = false;
+                        this.uploadResult = true;
                     }
                 }
-            };
+            }
         }
     </script>
 </body>
