@@ -1,19 +1,13 @@
-// API Configuration for OpenShift deployment
+// Local Development Configuration
 window.API_CONFIG = {
-    // Direct API URL - ensure HTTPS
-    API_BASE_URL: 'https://pdf-slurper-v2-dept-barc.apps.cloudapps.unc.edu',
-    
-    // Helper function to build API URLs
-    getApiUrl: function(endpoint) {
-        // Remove leading slash if present
-        if (endpoint.startsWith('/')) {
-            endpoint = endpoint.substring(1);
-        }
-        // Ensure the URL uses HTTPS
-        const url = `${this.API_BASE_URL}/${endpoint}`;
-        // Force HTTPS if somehow it got changed to HTTP
-        return url.replace(/^http:/, 'https:');
-    }
+    getApiUrl: function(path) {
+        const baseUrl = 'http://localhost:8080';
+        if (!path) return baseUrl;
+        const cleanPath = path.startsWith('/') ? path : '/' + path;
+        return baseUrl + cleanPath;
+    },
+    apiBase: '/api/v1'
 };
 
-console.log('API Configuration loaded:', window.API_CONFIG.API_BASE_URL);
+window.config = window.API_CONFIG;
+console.log('API Configuration (LOCAL):', window.API_CONFIG.getApiUrl());
