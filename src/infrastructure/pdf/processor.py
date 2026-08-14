@@ -111,7 +111,7 @@ class PDFProcessor:
                                 "headers": table[0] if table else [],
                                 "rows": table[1:] if len(table) > 1 else []
                             })
-        except Exception as e:
+        except Exception:
             # Return empty tables if extraction fails
             return []
         

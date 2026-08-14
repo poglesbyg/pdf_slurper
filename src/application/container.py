@@ -1,7 +1,6 @@
 """Dependency injection container."""
 
 from typing import Optional, TYPE_CHECKING
-from functools import lru_cache
 import logging
 
 from ..infrastructure.config.settings import Settings, get_settings

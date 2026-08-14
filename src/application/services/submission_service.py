@@ -99,9 +99,9 @@ class SubmissionService:
                     try:
                         as_of = datetime.strptime(as_of_str, fmt)
                         break
-                    except:
+                    except (ValueError, TypeError):
                         pass
-            except:
+            except (ValueError, TypeError):
                 pass
         
         if expires_str:
@@ -110,9 +110,9 @@ class SubmissionService:
                     try:
                         expires_on = datetime.strptime(expires_str, fmt)
                         break
-                    except:
+                    except (ValueError, TypeError):
                         pass
-            except:
+            except (ValueError, TypeError):
                 pass
         
         # Handle PIs and financial contacts as lists

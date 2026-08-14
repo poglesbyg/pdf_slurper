@@ -496,7 +496,7 @@ class SQLSubmissionRepository(SubmissionRepository):
             # Count NULL qc_status as 'pending'
             null_qc_count = session.exec(
                 select(func.count()).select_from(SampleORM).where(
-                    SampleORM.qc_status == None
+                    SampleORM.qc_status.is_(None)
                 )
             ).one() or 0
             qc_counts["pending"] = qc_counts.get("pending", 0) + null_qc_count
@@ -518,7 +518,7 @@ class SQLSubmissionRepository(SubmissionRepository):
             # Count samples with location data
             samples_with_location = session.exec(
                 select(func.count()).select_from(SampleORM).where(
-                    SampleORM.location != None
+                    SampleORM.location.is_not(None)
                 )
             ).one() or 0
             

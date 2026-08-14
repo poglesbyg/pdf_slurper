@@ -1,11 +1,10 @@
 """Submission API routes."""
 
-from typing import List, Optional
+from typing import Optional
 from pathlib import Path
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File, Form
-from fastapi.responses import JSONResponse
 import tempfile
 import os
 
@@ -15,33 +14,30 @@ from src.application.container import Container
 from pdf_slurper.db import Submission as LegacySubmission, Sample as LegacySample, open_session
 from sqlmodel import select, func
 
+from src.domain.models.value_objects import SubmissionId, WorkflowStatus
+from src.shared.exceptions import (
+    EntityNotFoundException,
+    DuplicateEntityException
+)
+from ..schemas.submission import (
+    SubmissionResponse,
+    SubmissionListResponse,
+    UpdateSubmissionRequest,
+    ApplyQCRequest,
+    QCResultResponse,
+    BatchUpdateStatusRequest,
+    StatisticsResponse,
+    SubmissionMetadataResponse,
+    SampleRequest,
+    SampleResponse
+)
+
+
 def get_container_dependency():
     """Get container dependency for FastAPI."""
     # This would be properly initialized in production
     from src.infrastructure.config.settings import Settings
     return Container(Settings())
-
-from src.domain.models.value_objects import SubmissionId, WorkflowStatus
-from src.shared.exceptions import (
-    EntityNotFoundException,
-    DuplicateEntityException,
-    InvalidRequestException
-)
-from ..schemas.submission import (
-    SubmissionResponse,
-    SubmissionListResponse,
-    CreateSubmissionRequest,
-    UpdateSubmissionRequest,
-    ApplyQCRequest,
-    QCResultResponse,
-    BatchUpdateStatusRequest,
-    SearchRequest,
-    StatisticsResponse,
-    SubmissionMetadataResponse,
-    SampleRequest,
-    SampleResponse,
-    SampleListResponse
-)
 
 router = APIRouter(
     prefix="/submissions",
@@ -575,7 +571,7 @@ async def update_submission_metadata(
     """Update submission metadata via PUT."""
     # Simplified implementation that works
     try:
-        from src.infrastructure.persistence.models import SubmissionORM, SampleORM
+        from src.infrastructure.persistence.models import SubmissionORM
         from src.infrastructure.persistence.database import get_session
         from sqlmodel import select
         
