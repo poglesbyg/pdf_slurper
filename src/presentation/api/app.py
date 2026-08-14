@@ -1,7 +1,7 @@
 """FastAPI application with versioned API."""
 
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from typing import Any, AsyncGenerator, Dict, List
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -87,7 +87,7 @@ All responses follow a consistent format:
 - `503 Service Unavailable` - Service temporarily down
 """
 
-TAGS_METADATA = [
+TAGS_METADATA: List[Dict[str, Any]] = [
     {
         "name": "submissions",
         "description": "Operations with submissions and samples",
@@ -268,7 +268,8 @@ def create_app() -> FastAPI:
         app.openapi_schema = openapi_schema
         return app.openapi_schema
     
-    app.openapi = custom_openapi
+    # FastAPI documents overriding .openapi() this way; mypy flags the assignment.
+    app.openapi = custom_openapi  # type: ignore[method-assign]
     
     return app
 

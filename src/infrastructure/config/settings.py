@@ -174,12 +174,10 @@ class Settings(BaseSettings):
     # OpenShift specific
     openshift_build_name: Optional[str] = Field(
         default=None,
-        env="OPENSHIFT_BUILD_NAME",
         description="OpenShift build name"
     )
     openshift_build_namespace: Optional[str] = Field(
         default=None,
-        env="OPENSHIFT_BUILD_NAMESPACE",
         description="OpenShift namespace"
     )
     
