@@ -2,8 +2,8 @@
 
 from pathlib import Path
 from typing import Optional
-from fastapi import FastAPI, Request, HTTPException, status
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
@@ -120,7 +120,7 @@ async def proxy_api(request: Request, path: str):
     if request.method in ["POST", "PUT", "PATCH"]:
         try:
             body = await request.body()
-        except:
+        except Exception:
             body = None
     
     # Forward the request using httpx
@@ -175,7 +175,7 @@ async def internal_error_handler(request: Request, exc: HTTPException):
 
 def main():
     """Run the web server."""
-    print(f"Starting PDF Slurper Web UI v2")
+    print("Starting PDF Slurper Web UI v2")
     print(f"Environment: {settings.environment}")
     print(f"Web UI: http://{settings.host}:{settings.web_port}")
     print(f"API: http://{settings.host}:{settings.port}/api/v1")
