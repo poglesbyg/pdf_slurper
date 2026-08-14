@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
-from sqlmodel import Field, Session, SQLModel, create_engine, select
+from sqlmodel import Field, Session, SQLModel, col, create_engine, select
 
 
 import os
@@ -188,7 +188,7 @@ def find_submission_by_hash(session: Session, sha256: str) -> Optional[Submissio
 
 
 def list_submissions(session: Session, limit: int = 50) -> list[Submission]:
-    stmt = select(Submission).order_by(Submission.created_at.desc()).limit(limit)
+    stmt = select(Submission).order_by(col(Submission.created_at).desc()).limit(limit)
     return list(session.exec(stmt))
 
 
@@ -276,7 +276,7 @@ def apply_qc_thresholds(session: Session, submission_id: str,
             qc_issues.append(f"Poor A260/A280: {sample.a260_a280}")
         
         # Calculate quality score (0-100)
-        score_components = []
+        score_components: List[float] = []
         if sample.concentration_threshold_passed is not None:
             score_components.append(100 if sample.concentration_threshold_passed else 0)
         if sample.volume_threshold_passed is not None:
@@ -307,7 +307,7 @@ def apply_qc_thresholds(session: Session, submission_id: str,
 
 def get_samples_by_status(session: Session, status: str, limit: int = 100) -> list[Sample]:
     """Get all samples with a specific status"""
-    stmt = select(Sample).where(Sample.status == status).order_by(Sample.created_at.desc()).limit(limit)
+    stmt = select(Sample).where(Sample.status == status).order_by(col(Sample.created_at).desc()).limit(limit)
     return list(session.exec(stmt))
 
 
@@ -345,7 +345,7 @@ def get_submission_statistics(session: Session, submission_id: str) -> dict:
     """Get statistics for a submission"""
     samples = list_samples_for_submission(session, submission_id)
     
-    stats = {
+    stats: Dict[str, Any] = {
         "total_samples": len(samples),
         "status_counts": {},
         "qc_status_counts": {},

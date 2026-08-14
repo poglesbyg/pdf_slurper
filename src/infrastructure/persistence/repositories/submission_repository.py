@@ -65,7 +65,7 @@ class SQLSubmissionRepository(SubmissionRepository):
         
         with self.database.get_session() as session:
             # Query submissions
-            stmt = select(SubmissionORM).order_by(SubmissionORM.created_at.desc())
+            stmt = select(SubmissionORM).order_by(col(SubmissionORM.created_at).desc())
             stmt = stmt.offset(pagination.offset).limit(pagination.limit)
             
             submissions = []
@@ -233,7 +233,7 @@ class SQLSubmissionRepository(SubmissionRepository):
         
         with self.database.get_session() as session:
             stmt = select(SubmissionORM).where(SubmissionORM.requester_email == email)
-            stmt = stmt.order_by(SubmissionORM.created_at.desc())
+            stmt = stmt.order_by(col(SubmissionORM.created_at).desc())
             stmt = stmt.offset(pagination.offset).limit(pagination.limit)
             
             submissions = []
@@ -272,7 +272,7 @@ class SQLSubmissionRepository(SubmissionRepository):
             if end_date:
                 stmt = stmt.where(SubmissionORM.created_at <= end_date)
             
-            stmt = stmt.order_by(SubmissionORM.created_at.desc())
+            stmt = stmt.order_by(col(SubmissionORM.created_at).desc())
             stmt = stmt.offset(pagination.offset).limit(pagination.limit)
             
             submissions = []
@@ -304,8 +304,8 @@ class SQLSubmissionRepository(SubmissionRepository):
         pagination = pagination or Pagination()
         
         with self.database.get_session() as session:
-            stmt = select(SubmissionORM).where(SubmissionORM.lab.ilike(f"%{lab}%"))
-            stmt = stmt.order_by(SubmissionORM.created_at.desc())
+            stmt = select(SubmissionORM).where(col(SubmissionORM.lab).ilike(f"%{lab}%"))
+            stmt = stmt.order_by(col(SubmissionORM.created_at).desc())
             stmt = stmt.offset(pagination.offset).limit(pagination.limit)
             
             submissions = []
@@ -341,9 +341,9 @@ class SQLSubmissionRepository(SubmissionRepository):
             ).distinct()
             
             stmt = select(SubmissionORM).where(
-                SubmissionORM.id.in_(subquery)
+                col(SubmissionORM.id).in_(subquery)
             )
-            stmt = stmt.order_by(SubmissionORM.created_at.desc())
+            stmt = stmt.order_by(col(SubmissionORM.created_at).desc())
             stmt = stmt.offset(pagination.offset).limit(pagination.limit)
             
             submissions = []
@@ -375,9 +375,9 @@ class SQLSubmissionRepository(SubmissionRepository):
         
         with self.database.get_session() as session:
             stmt = select(SubmissionORM).where(
-                SubmissionORM.expires_on < current_date
+                col(SubmissionORM.expires_on) < current_date
             )
-            stmt = stmt.order_by(SubmissionORM.created_at.desc())
+            stmt = stmt.order_by(col(SubmissionORM.created_at).desc())
             stmt = stmt.offset(pagination.offset).limit(pagination.limit)
             
             submissions = []
@@ -430,7 +430,7 @@ class SQLSubmissionRepository(SubmissionRepository):
             total = session.exec(count_stmt).one()
             
             # Apply pagination
-            stmt = stmt.order_by(SubmissionORM.created_at.desc())
+            stmt = stmt.order_by(col(SubmissionORM.created_at).desc())
             stmt = stmt.offset(pagination.offset).limit(pagination.limit)
             
             submissions = []
@@ -496,7 +496,7 @@ class SQLSubmissionRepository(SubmissionRepository):
             # Count NULL qc_status as 'pending'
             null_qc_count = session.exec(
                 select(func.count()).select_from(SampleORM).where(
-                    SampleORM.qc_status.is_(None)
+                    col(SampleORM.qc_status).is_(None)
                 )
             ).one() or 0
             qc_counts["pending"] = qc_counts.get("pending", 0) + null_qc_count
@@ -518,7 +518,7 @@ class SQLSubmissionRepository(SubmissionRepository):
             # Count samples with location data
             samples_with_location = session.exec(
                 select(func.count()).select_from(SampleORM).where(
-                    SampleORM.location.is_not(None)
+                    col(SampleORM.location).is_not(None)
                 )
             ).one() or 0
             

@@ -174,7 +174,7 @@ class Submission:
     def get_statistics(self) -> Dict[str, Any]:
         """Get submission statistics."""
         
-        stats = {
+        stats: Dict[str, Any] = {
             'total_samples': len(self.samples),
             'workflow_status': {},
             'qc_status': {},

@@ -199,7 +199,7 @@ class SubmissionService:
                     unit="µL"
                 ) if sample_data.get("volume_ul") else None,
                 a260_a280=QualityRatio(
-                    ratio_260_280=sample_data.get("a260_a280")
+                    value=sample_data.get("a260_a280")
                 ) if sample_data.get("a260_a280") else None
             )
             sample = Sample(
