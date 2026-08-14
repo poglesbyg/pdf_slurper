@@ -15,6 +15,33 @@ from ...domain.models.value_objects import (
 from .models import SubmissionORM, SampleORM
 
 
+# Every spelling of a QC status that may appear in the database, keyed by the
+# canonical QCStatus value. The application writes the canonical form via
+# QCStatus, but older rows use the short "pass"/"fail" spellings.
+#
+# Single source of truth: the mapper normalizes on read and the statistics
+# query counts every spelling. Keeping these apart is what let the two
+# disagree - statistics counted only pass/fail while the writer emitted
+# passed/failed, so QC'd samples were counted by neither.
+QC_STATUS_SPELLINGS = {
+    "passed": ("passed", "pass"),
+    "failed": ("failed", "fail"),
+    "warning": ("warning",),
+    "pending": ("pending",),
+}
+
+_LEGACY_QC_STATUS = {
+    spelling: canonical
+    for canonical, spellings in QC_STATUS_SPELLINGS.items()
+    for spelling in spellings
+}
+
+
+def _normalize_qc_status(value: str) -> str:
+    """Map any known QC status spelling onto its QCStatus value."""
+    return _LEGACY_QC_STATUS.get(value, value)
+
+
 class DomainMapper:
     """Maps between domain models and ORM models."""
     
@@ -252,7 +279,7 @@ class DomainMapper:
         if orm.qc_status and orm.qc_status != "pending":
             issues = orm.qc_notes.split("; ") if orm.qc_notes else []
             qc_result = QCResult(
-                status=QCStatus(orm.qc_status),
+                status=QCStatus(_normalize_qc_status(orm.qc_status)),
                 score=QualityScore(orm.quality_score) if orm.quality_score else None,
                 issues=issues,
                 passed_concentration=orm.concentration_threshold_passed or False,

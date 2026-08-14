@@ -61,12 +61,6 @@ router = APIRouter(
 )
 
 
-@router.get("/test-samples-working")
-async def test_samples_working():
-    """Simple test to verify routes are loading."""
-    return {"status": "TEST ROUTE WORKS!", "message": "If you see this, routes are loading correctly"}
-
-
 @router.post(
     "/",
     response_model=SubmissionResponse,
@@ -172,8 +166,6 @@ async def create_submission_from_upload(
         raise HTTPException(status_code=404, detail=str(e))
     except DuplicateEntityException as e:
         raise HTTPException(status_code=409, detail=e.message)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get(
@@ -186,41 +178,38 @@ async def get_global_statistics(
     container: Container = Depends(get_container_dependency)
 ) -> StatisticsResponse:
     """Get global statistics."""
-    try:
-        stats = await container.submission_service.get_global_statistics()
-        
-        # Map repository response to schema
-        # Calculate additional metrics
-        workflow_status = stats.get("workflow_status", {})
-        qc_status = stats.get("qc_status", {})
-        
-        samples_with_location = stats.get("samples_with_location", 0) 
-        samples_processed = stats.get("samples_processed", 0)
-        
-        # Calculate average quality score if QC data exists
-        total_qc_samples = sum(qc_status.values())
-        if total_qc_samples > 0:
-            # Simple weighted score: passed=100, warning=50, failed=0
-            quality_score = (
-                qc_status.get("passed", 0) * 100 +
-                qc_status.get("warning", 0) * 50
-            ) / total_qc_samples
-        else:
-            quality_score = None
-        
-        return StatisticsResponse(
-            total_submissions=stats.get("total_submissions", 0),
-            total_samples=stats.get("total_samples", 0),
-            workflow_status=workflow_status,
-            qc_status=qc_status,
-            average_concentration=stats.get("average_concentration"),
-            average_volume=stats.get("average_volume"),
-            average_quality_score=quality_score,
-            samples_with_location=samples_with_location,
-            samples_processed=samples_processed
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    stats = await container.submission_service.get_global_statistics()
+    
+    # Map repository response to schema
+    # Calculate additional metrics
+    workflow_status = stats.get("workflow_status", {})
+    qc_status = stats.get("qc_status", {})
+    
+    samples_with_location = stats.get("samples_with_location", 0) 
+    samples_processed = stats.get("samples_processed", 0)
+    
+    # Calculate average quality score if QC data exists
+    total_qc_samples = sum(qc_status.values())
+    if total_qc_samples > 0:
+        # Simple weighted score: passed=100, warning=50, failed=0
+        quality_score = (
+            qc_status.get("passed", 0) * 100 +
+            qc_status.get("warning", 0) * 50
+        ) / total_qc_samples
+    else:
+        quality_score = None
+    
+    return StatisticsResponse(
+        total_submissions=stats.get("total_submissions", 0),
+        total_samples=stats.get("total_samples", 0),
+        workflow_status=workflow_status,
+        qc_status=qc_status,
+        average_concentration=stats.get("average_concentration"),
+        average_volume=stats.get("average_volume"),
+        average_quality_score=quality_score,
+        samples_with_location=samples_with_location,
+        samples_processed=samples_processed
+    )
 
 
 @router.get(
@@ -238,79 +227,45 @@ async def list_submissions(
     container: Container = Depends(get_container_dependency)
 ) -> SubmissionListResponse:
     """List submissions."""
-    try:
-        # Use v2 service to search submissions
-        submissions = await container.submission_service.search(
-            query=query,
-            requester_email=requester_email,
-            lab=lab,
-            limit=limit,
-            offset=offset
-        )
-        
-        # Convert v2 submissions to response schema
-        items = []
-        for submission in submissions:
-            items.append(SubmissionResponse(
-                id=submission.id,
-                created_at=submission.created_at,
-                updated_at=submission.updated_at,
-                sample_count=submission.sample_count,
-                metadata=SubmissionMetadataResponse(
-                    identifier=submission.metadata.identifier,
-                    service_requested=submission.metadata.service_requested,
-                    requester=submission.metadata.requester,
-                    requester_email=_email_str(submission.metadata.requester_email),
-                    lab=submission.metadata.lab,
-                    organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
-                    contains_human_dna=submission.metadata.contains_human_dna
-                ),
-                pdf_source={
-                    "file_path": str(submission.pdf_source.file_path),
-                    "file_hash": submission.pdf_source.file_hash,
-                    "page_count": submission.pdf_source.page_count
-                }
-            ))
-        
-        return SubmissionListResponse(
-            items=items,
-            total=len(items),
-            offset=offset,
-            limit=limit
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/samples-debug-test")
-async def test_db_samples(container: Container = Depends(get_container_dependency)):
-    """Test endpoint to verify database access."""
-    from sqlmodel import Session
-    from src.infrastructure.persistence.models import SampleORM
+    submissions = await container.submission_service.search(
+        query=query,
+        requester_email=requester_email,
+        lab=lab,
+        limit=limit,
+        offset=offset
+    )
     
-    # Test with a known submission ID
-    test_id = "97c30e3a-9c8b-44fd-85ad-5dc1fcaa4029"
+    # Convert v2 submissions to response schema
+    items = []
+    for submission in submissions:
+        items.append(SubmissionResponse(
+            id=submission.id,
+            created_at=submission.created_at,
+            updated_at=submission.updated_at,
+            sample_count=submission.sample_count,
+            metadata=SubmissionMetadataResponse(
+                identifier=submission.metadata.identifier,
+                service_requested=submission.metadata.service_requested,
+                requester=submission.metadata.requester,
+                requester_email=_email_str(submission.metadata.requester_email),
+                lab=submission.metadata.lab,
+                organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
+                contains_human_dna=submission.metadata.contains_human_dna
+            ),
+            pdf_source={
+                "file_path": str(submission.pdf_source.file_path),
+                "file_hash": submission.pdf_source.file_hash,
+                "page_count": submission.pdf_source.page_count
+            }
+        ))
     
-    with Session(container.database.engine) as session:
-        # Count all samples
-        total_count = session.exec(
-            select(func.count()).select_from(SampleORM)
-        ).one()
-        
-        # Count for specific submission
-        specific_count = session.exec(
-            select(func.count()).select_from(SampleORM).where(
-                SampleORM.submission_id == test_id
-            )
-        ).one()
-        
-        return {
-            "test": "SUCCESS",
-            "total_samples_in_db": total_count,
-            "test_submission_id": test_id,
-            "samples_for_test_id": specific_count,
-            "database_url": str(container.database.database_url)
-        }
+    return SubmissionListResponse(
+        items=items,
+        total=len(items),
+        offset=offset,
+        limit=limit
+    )
+
 
 @router.get("/{submission_id}/samples")
 async def get_submission_samples(
@@ -321,76 +276,40 @@ async def get_submission_samples(
 ):
     """Get samples for a submission."""
     # Import at function level to avoid circular imports
-    from sqlmodel import Session
     from src.infrastructure.persistence.models import SampleORM
-    
-    # Add debug info to response
-    debug_info = {
-        "submission_id_received": submission_id,
-        "database_url": str(container.database.database_url),
-        "limit": limit,
-        "offset": offset
-    }
-    
-    try:
-        with Session(container.database.engine) as session:
-            # First, count ALL samples in database to verify connection
-            all_samples_count = session.exec(
-                select(func.count()).select_from(SampleORM)
-            ).one()
-            
-            debug_info["total_samples_in_db"] = all_samples_count
-            
-            # Get count for this submission
-            total = session.exec(
-                select(func.count()).select_from(SampleORM).where(
-                    SampleORM.submission_id == submission_id
-                )
-            ).one()
-            
-            debug_info["samples_for_submission"] = total
-            
-            # Get samples
-            samples = session.exec(
-                select(SampleORM)
-                .where(SampleORM.submission_id == submission_id)
-                .offset(offset)
-                .limit(limit)
-            ).all()
-            
-            debug_info["samples_retrieved"] = len(samples)
-            
-            # Convert to response
-            items = []
-            for sample in samples:
-                items.append({
-                    "id": sample.id,
-                    "name": sample.name,
-                    "volume_ul": sample.volume_ul,
-                    "qubit_ng_per_ul": sample.qubit_ng_per_ul,
-                    "nanodrop_ng_per_ul": sample.nanodrop_ng_per_ul,
-                    "a260_a280": sample.a260_a280,
-                    "a260_a230": sample.a260_a230,
-                    "status": sample.status or "pending",
-                    "row_index": sample.row_index,
-                    "table_index": sample.table_index,
-                    "page_index": sample.page_index
-                })
-            
-            return {
-                "items": items, 
-                "total": total,
-                "debug": debug_info
+
+    with container.database.get_session() as session:
+        total = session.exec(
+            select(func.count()).select_from(SampleORM).where(
+                SampleORM.submission_id == submission_id
+            )
+        ).one()
+
+        samples = session.exec(
+            select(SampleORM)
+            .where(SampleORM.submission_id == submission_id)
+            .offset(offset)
+            .limit(limit)
+        ).all()
+
+        items = [
+            {
+                "id": sample.id,
+                "name": sample.name,
+                "volume_ul": sample.volume_ul,
+                "qubit_ng_per_ul": sample.qubit_ng_per_ul,
+                "nanodrop_ng_per_ul": sample.nanodrop_ng_per_ul,
+                "a260_a280": sample.a260_a280,
+                "a260_a230": sample.a260_a230,
+                "status": sample.status or "pending",
+                "row_index": sample.row_index,
+                "table_index": sample.table_index,
+                "page_index": sample.page_index,
             }
-    except Exception as e:
-        import traceback
-        return {
-            "items": [],
-            "total": 0,
-            "error": str(e),
-            "trace": traceback.format_exc(),
-            "debug": debug_info
-        }
+            for sample in samples
+        ]
+
+        return {"items": items, "total": total}
 
 
 @router.get(
@@ -404,48 +323,42 @@ async def get_submission(
     container: Container = Depends(get_container_dependency)
 ) -> SubmissionResponse:
     """Get submission by ID."""
-    try:
-        # Try to get from v2 service first
-        submission = await container.submission_service.get_by_id(
-            SubmissionId(submission_id)
+    submission = await container.submission_service.get_by_id(
+        SubmissionId(submission_id)
+    )
+    
+    # If not found, raise 404
+    if not submission:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Submission not found: {submission_id}"
         )
-        
-        # If not found, raise 404
-        if not submission:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Submission not found: {submission_id}"
-            )
-        
-        # Return v2 submission
-        # Use sample count from submission object
-        sample_count = len(submission.samples) if hasattr(submission, 'samples') else submission.sample_count
-        
-        return SubmissionResponse(
-            id=submission.id,
-            created_at=submission.created_at,
-            updated_at=submission.created_at,  # Use created_at since updated_at doesn't exist
-            sample_count=sample_count,
-            metadata=SubmissionMetadataResponse(
-                identifier=submission.metadata.identifier,
-                service_requested=submission.metadata.service_requested,
-                requester=submission.metadata.requester,
-                requester_email=_email_str(submission.metadata.requester_email),
-                lab=submission.metadata.lab,
-                organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
-                contains_human_dna=submission.metadata.contains_human_dna,
-                storage_location=submission.metadata.storage_location
-            ),
-            pdf_source={
-                "file_path": str(submission.pdf_source.file_path),
-                "file_hash": submission.pdf_source.file_hash,
-                "page_count": submission.pdf_source.page_count
-            }
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    
+    # Return v2 submission
+    # Use sample count from submission object
+    sample_count = len(submission.samples) if hasattr(submission, 'samples') else submission.sample_count
+    
+    return SubmissionResponse(
+        id=submission.id,
+        created_at=submission.created_at,
+        updated_at=submission.created_at,  # Use created_at since updated_at doesn't exist
+        sample_count=sample_count,
+        metadata=SubmissionMetadataResponse(
+            identifier=submission.metadata.identifier,
+            service_requested=submission.metadata.service_requested,
+            requester=submission.metadata.requester,
+            requester_email=_email_str(submission.metadata.requester_email),
+            lab=submission.metadata.lab,
+            organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
+            contains_human_dna=submission.metadata.contains_human_dna,
+            storage_location=submission.metadata.storage_location
+        ),
+        pdf_source={
+            "file_path": str(submission.pdf_source.file_path),
+            "file_hash": submission.pdf_source.file_hash,
+            "page_count": submission.pdf_source.page_count
+        }
+    )
 
 
 # Samples route moved before /{submission_id} route to fix route ordering
@@ -462,20 +375,15 @@ async def delete_submission(
     container: Container = Depends(get_container_dependency)
 ) -> None:
     """Delete submission."""
-    try:
-        deleted = await container.submission_service.delete(
-            SubmissionId(submission_id)
+    deleted = await container.submission_service.delete(
+        SubmissionId(submission_id)
+    )
+    
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Submission not found: {submission_id}"
         )
-        
-        if not deleted:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Submission not found: {submission_id}"
-            )
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post(
@@ -502,8 +410,6 @@ async def apply_qc(
         return QCResultResponse(**results)
     except EntityNotFoundException as e:
         raise HTTPException(status_code=404, detail=e.message)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.patch(
@@ -538,10 +444,6 @@ async def batch_update_status(
         return {"updated": count}
     except EntityNotFoundException as e:
         raise HTTPException(status_code=404, detail=e.message)
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.get(
@@ -563,8 +465,6 @@ async def get_statistics(
         return StatisticsResponse(**stats)
     except EntityNotFoundException as e:
         raise HTTPException(status_code=404, detail=e.message)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 # PUT endpoint for updating submission (more reliable than PATCH)
@@ -581,59 +481,53 @@ async def update_submission_metadata(
 ) -> SubmissionResponse:
     """Update submission metadata via PUT."""
     # Simplified implementation that works
-    try:
-        from src.infrastructure.persistence.models import SubmissionORM
-        from sqlmodel import select
+    from src.infrastructure.persistence.models import SubmissionORM
+    from sqlmodel import select
 
-        # Get the submission from database
-        with container.database.get_session() as session:
-            statement = select(SubmissionORM).where(SubmissionORM.id == submission_id)
-            submission_orm = session.exec(statement).first()
-            
-            if not submission_orm:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"Submission not found: {submission_id}"
-                )
-            
-            # Update fields from request
-            update_dict = request.dict(exclude_unset=True)
-            for field, value in update_dict.items():
-                if hasattr(submission_orm, field):
-                    setattr(submission_orm, field, value)
-            
-            # Save changes
-            session.add(submission_orm)
-            session.commit()
-            session.refresh(submission_orm)
-            
-            # Return response
-            return SubmissionResponse(
-                id=submission_orm.id,
-                created_at=submission_orm.created_at,
-                updated_at=submission_orm.updated_at,
-                sample_count=96,  # Hardcoded for now
-                metadata=SubmissionMetadataResponse(
-                    identifier=submission_orm.identifier,
-                    service_requested=submission_orm.service_requested,
-                    requester=submission_orm.requester,
-                    requester_email=submission_orm.requester_email,
-                    lab=submission_orm.lab,
-                    organism=submission_orm.source_organism,
-                    contains_human_dna=None,
-                    storage_location=update_dict.get('storage_location', submission_orm.storage_location) if 'storage_location' in update_dict else None
-                ),
-                pdf_source={
-                    "file_path": submission_orm.source_file or "",
-                    "file_hash": submission_orm.source_sha256 or "",
-                    "page_count": submission_orm.page_count or 0
-                }
+    # Get the submission from database
+    with container.database.get_session() as session:
+        statement = select(SubmissionORM).where(SubmissionORM.id == submission_id)
+        submission_orm = session.exec(statement).first()
+        
+        if not submission_orm:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Submission not found: {submission_id}"
             )
-            
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        
+        # Update fields from request
+        update_dict = request.dict(exclude_unset=True)
+        for field, value in update_dict.items():
+            if hasattr(submission_orm, field):
+                setattr(submission_orm, field, value)
+        
+        # Save changes
+        session.add(submission_orm)
+        session.commit()
+        session.refresh(submission_orm)
+        
+        # Return response
+        return SubmissionResponse(
+            id=submission_orm.id,
+            created_at=submission_orm.created_at,
+            updated_at=submission_orm.updated_at,
+            sample_count=96,  # Hardcoded for now
+            metadata=SubmissionMetadataResponse(
+                identifier=submission_orm.identifier,
+                service_requested=submission_orm.service_requested,
+                requester=submission_orm.requester,
+                requester_email=submission_orm.requester_email,
+                lab=submission_orm.lab,
+                organism=submission_orm.source_organism,
+                contains_human_dna=None,
+                storage_location=update_dict.get('storage_location', submission_orm.storage_location) if 'storage_location' in update_dict else None
+            ),
+            pdf_source={
+                "file_path": submission_orm.source_file or "",
+                "file_hash": submission_orm.source_sha256 or "",
+                "page_count": submission_orm.page_count or 0
+            }
+        )
 
 
 # Original PATCH endpoint (keeping for compatibility but marking as deprecated)
@@ -650,62 +544,55 @@ async def update_submission_patch(
     container: Container = Depends(get_container_dependency)
 ) -> SubmissionResponse:
     """Update submission metadata."""
-    try:
-        # Get existing submission from repository
-        submission = await container.submission_service.get_by_id(
-            SubmissionId(submission_id)
+    submission = await container.submission_service.get_by_id(
+        SubmissionId(submission_id)
+    )
+    
+    if not submission:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Submission not found: {submission_id}"
         )
+    
+    # Update metadata fields if provided
+    update_dict = request.dict(exclude_unset=True)
+    
+    # Update submission metadata
+    if update_dict:
+        # Update storage_location if provided
+        if "storage_location" in update_dict:
+            submission.metadata.storage_location = update_dict["storage_location"]
         
-        if not submission:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Submission not found: {submission_id}"
-            )
+        # Update other metadata fields
+        for field in ["identifier", "service_requested", "requester", "requester_email", "lab"]:
+            if field in update_dict:
+                setattr(submission.metadata, field, update_dict[field])
         
-        # Update metadata fields if provided
-        update_dict = request.dict(exclude_unset=True)
-        
-        # Update submission metadata
-        if update_dict:
-            # Update storage_location if provided
-            if "storage_location" in update_dict:
-                submission.metadata.storage_location = update_dict["storage_location"]
-            
-            # Update other metadata fields
-            for field in ["identifier", "service_requested", "requester", "requester_email", "lab"]:
-                if field in update_dict:
-                    setattr(submission.metadata, field, update_dict[field])
-            
-            # Save updated submission
-            await container.submission_service.update(submission)
-        
-        # Return updated submission
-        return SubmissionResponse(
-            id=submission.id,
-            created_at=submission.created_at,
-            updated_at=submission.updated_at if hasattr(submission, 'updated_at') else submission.created_at,
-            sample_count=len(submission.samples) if hasattr(submission, 'samples') else submission.sample_count,
-            metadata=SubmissionMetadataResponse(
-                identifier=submission.metadata.identifier,
-                service_requested=submission.metadata.service_requested,
-                requester=submission.metadata.requester,
-                requester_email=_email_str(submission.metadata.requester_email),
-                lab=submission.metadata.lab,
-                organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
-                contains_human_dna=submission.metadata.contains_human_dna,
-                storage_location=submission.metadata.storage_location
-            ),
-            pdf_source={
-                "file_path": str(submission.pdf_source.file_path),
-                "file_hash": submission.pdf_source.file_hash,
-                "page_count": submission.pdf_source.page_count
-            }
-        )
-            
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # Save updated submission
+        await container.submission_service.update(submission)
+    
+    # Return updated submission
+    return SubmissionResponse(
+        id=submission.id,
+        created_at=submission.created_at,
+        updated_at=submission.updated_at if hasattr(submission, 'updated_at') else submission.created_at,
+        sample_count=len(submission.samples) if hasattr(submission, 'samples') else submission.sample_count,
+        metadata=SubmissionMetadataResponse(
+            identifier=submission.metadata.identifier,
+            service_requested=submission.metadata.service_requested,
+            requester=submission.metadata.requester,
+            requester_email=_email_str(submission.metadata.requester_email),
+            lab=submission.metadata.lab,
+            organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
+            contains_human_dna=submission.metadata.contains_human_dna,
+            storage_location=submission.metadata.storage_location
+        ),
+        pdf_source={
+            "file_path": str(submission.pdf_source.file_path),
+            "file_hash": submission.pdf_source.file_hash,
+            "page_count": submission.pdf_source.page_count
+        }
+    )
 
 
 @router.post(
@@ -721,74 +608,67 @@ async def create_sample(
     container: Container = Depends(get_container_dependency)
 ) -> SampleResponse:
     """Create a new sample for a submission."""
-    try:
-        # Stub implementation - sample creation not fully implemented in new system
-        from sqlmodel import select
-        import uuid
+    from sqlmodel import select
+    import uuid
+    
+    with open_session() as session:
+        # Check submission exists
+        submission = session.exec(
+            select(LegacySubmission).where(LegacySubmission.id == submission_id)
+        ).first()
         
-        with open_session() as session:
-            # Check submission exists
-            submission = session.exec(
-                select(LegacySubmission).where(LegacySubmission.id == submission_id)
-            ).first()
-            
-            if not submission:
-                raise HTTPException(status_code=404, detail="Submission not found")
-            
-            # Get the max row_index for new sample
-            from sqlmodel import func
-            max_row = session.exec(
-                select(func.max(LegacySample.row_index)).where(
-                    LegacySample.submission_id == submission_id
-                )
-            ).one()
-            
-            # Create new sample with required indices
-            sample = LegacySample(
-                id=str(uuid.uuid4())[:12],
-                submission_id=submission_id,
-                name=request.name,
-                volume_ul=request.volume_ul,
-                qubit_ng_per_ul=request.qubit_ng_per_ul,
-                nanodrop_ng_per_ul=request.nanodrop_ng_per_ul,
-                a260_a280=request.a260_a280,
-                a260_a230=request.a260_a230,
-                row_index=(max_row + 1) if max_row is not None else 0,
-                table_index=0,  # Default to table 0
-                page_index=0,   # Default to page 0
-                created_at=datetime.utcnow()
+        if not submission:
+            raise HTTPException(status_code=404, detail="Submission not found")
+        
+        # Get the max row_index for new sample
+        from sqlmodel import func
+        max_row = session.exec(
+            select(func.max(LegacySample.row_index)).where(
+                LegacySample.submission_id == submission_id
             )
-            
-            # Store notes and status in notes field as JSON
-            import json
-            notes_data = {"notes": request.notes, "status": request.status or "pending"}
-            sample.notes = json.dumps(notes_data)
-            
-            session.add(sample)
-            session.commit()
-            session.refresh(sample)
-            
-            notes_data = json.loads(sample.notes or "{}")
-            
-            return SampleResponse(
-                id=sample.id,
-                submission_id=sample.submission_id,
-                name=sample.name,
-                volume_ul=sample.volume_ul,
-                qubit_ng_per_ul=sample.qubit_ng_per_ul,
-                nanodrop_ng_per_ul=sample.nanodrop_ng_per_ul,
-                a260_a280=sample.a260_a280,
-                a260_a230=sample.a260_a230,
-                status=notes_data.get("status", "pending"),
-                notes=notes_data.get("notes"),
-                created_at=sample.created_at,
-                updated_at=sample.created_at
-            )
-            
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        ).one()
+        
+        # Create new sample with required indices
+        sample = LegacySample(
+            id=str(uuid.uuid4())[:12],
+            submission_id=submission_id,
+            name=request.name,
+            volume_ul=request.volume_ul,
+            qubit_ng_per_ul=request.qubit_ng_per_ul,
+            nanodrop_ng_per_ul=request.nanodrop_ng_per_ul,
+            a260_a280=request.a260_a280,
+            a260_a230=request.a260_a230,
+            row_index=(max_row + 1) if max_row is not None else 0,
+            table_index=0,  # Default to table 0
+            page_index=0,   # Default to page 0
+            created_at=datetime.utcnow()
+        )
+        
+        # Store notes and status in notes field as JSON
+        import json
+        notes_data = {"notes": request.notes, "status": request.status or "pending"}
+        sample.notes = json.dumps(notes_data)
+        
+        session.add(sample)
+        session.commit()
+        session.refresh(sample)
+        
+        notes_data = json.loads(sample.notes or "{}")
+        
+        return SampleResponse(
+            id=sample.id,
+            submission_id=sample.submission_id,
+            name=sample.name,
+            volume_ul=sample.volume_ul,
+            qubit_ng_per_ul=sample.qubit_ng_per_ul,
+            nanodrop_ng_per_ul=sample.nanodrop_ng_per_ul,
+            a260_a280=sample.a260_a280,
+            a260_a230=sample.a260_a230,
+            status=notes_data.get("status", "pending"),
+            notes=notes_data.get("notes"),
+            created_at=sample.created_at,
+            updated_at=sample.created_at
+        )
 
 
 @router.get(
@@ -803,43 +683,36 @@ async def get_sample(
     container: Container = Depends(get_container_dependency)
 ) -> SampleResponse:
     """Get sample details."""
-    try:
-        # Stub implementation - sample details not fully implemented in new system
-        from sqlmodel import select
-        import json
-        
-        with open_session() as session:
-            sample = session.exec(
-                select(LegacySample).where(
-                    LegacySample.id == sample_id,
-                    LegacySample.submission_id == submission_id
-                )
-            ).first()
-            
-            if not sample:
-                raise HTTPException(status_code=404, detail="Sample not found")
-            
-            notes_data = json.loads(sample.notes or "{}")
-            
-            return SampleResponse(
-                id=sample.id,
-                submission_id=sample.submission_id,
-                name=sample.name,
-                volume_ul=sample.volume_ul,
-                qubit_ng_per_ul=sample.qubit_ng_per_ul,
-                nanodrop_ng_per_ul=sample.nanodrop_ng_per_ul,
-                a260_a280=sample.a260_a280,
-                a260_a230=sample.a260_a230,
-                status=notes_data.get("status", "pending"),
-                notes=notes_data.get("notes"),
-                created_at=sample.created_at,
-                updated_at=sample.created_at
+    from sqlmodel import select
+    import json
+    
+    with open_session() as session:
+        sample = session.exec(
+            select(LegacySample).where(
+                LegacySample.id == sample_id,
+                LegacySample.submission_id == submission_id
             )
-            
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        ).first()
+        
+        if not sample:
+            raise HTTPException(status_code=404, detail="Sample not found")
+        
+        notes_data = json.loads(sample.notes or "{}")
+        
+        return SampleResponse(
+            id=sample.id,
+            submission_id=sample.submission_id,
+            name=sample.name,
+            volume_ul=sample.volume_ul,
+            qubit_ng_per_ul=sample.qubit_ng_per_ul,
+            nanodrop_ng_per_ul=sample.nanodrop_ng_per_ul,
+            a260_a280=sample.a260_a280,
+            a260_a230=sample.a260_a230,
+            status=notes_data.get("status", "pending"),
+            notes=notes_data.get("notes"),
+            created_at=sample.created_at,
+            updated_at=sample.created_at
+        )
 
 
 @router.patch(
@@ -855,59 +728,52 @@ async def update_sample(
     container: Container = Depends(get_container_dependency)
 ) -> SampleResponse:
     """Update sample data."""
-    try:
-        # Stub implementation - sample update not fully implemented in new system
-        from sqlmodel import select
-        import json
-        
-        with open_session() as session:
-            sample = session.exec(
-                select(LegacySample).where(
-                    LegacySample.id == sample_id,
-                    LegacySample.submission_id == submission_id
-                )
-            ).first()
-            
-            if not sample:
-                raise HTTPException(status_code=404, detail="Sample not found")
-            
-            # Update fields
-            update_dict = request.dict(exclude_unset=True, exclude={"status", "notes"})
-            for field, value in update_dict.items():
-                if hasattr(sample, field):
-                    setattr(sample, field, value)
-            
-            # Update notes and status
-            notes_data = json.loads(sample.notes or "{}")
-            if request.status is not None:
-                notes_data["status"] = request.status
-            if request.notes is not None:
-                notes_data["notes"] = request.notes
-            sample.notes = json.dumps(notes_data)
-            
-            session.add(sample)
-            session.commit()
-            session.refresh(sample)
-            
-            return SampleResponse(
-                id=sample.id,
-                submission_id=sample.submission_id,
-                name=sample.name,
-                volume_ul=sample.volume_ul,
-                qubit_ng_per_ul=sample.qubit_ng_per_ul,
-                nanodrop_ng_per_ul=sample.nanodrop_ng_per_ul,
-                a260_a280=sample.a260_a280,
-                a260_a230=sample.a260_a230,
-                status=notes_data.get("status", "pending"),
-                notes=notes_data.get("notes"),
-                created_at=sample.created_at,
-                updated_at=sample.created_at
+    from sqlmodel import select
+    import json
+    
+    with open_session() as session:
+        sample = session.exec(
+            select(LegacySample).where(
+                LegacySample.id == sample_id,
+                LegacySample.submission_id == submission_id
             )
-            
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        ).first()
+        
+        if not sample:
+            raise HTTPException(status_code=404, detail="Sample not found")
+        
+        # Update fields
+        update_dict = request.dict(exclude_unset=True, exclude={"status", "notes"})
+        for field, value in update_dict.items():
+            if hasattr(sample, field):
+                setattr(sample, field, value)
+        
+        # Update notes and status
+        notes_data = json.loads(sample.notes or "{}")
+        if request.status is not None:
+            notes_data["status"] = request.status
+        if request.notes is not None:
+            notes_data["notes"] = request.notes
+        sample.notes = json.dumps(notes_data)
+        
+        session.add(sample)
+        session.commit()
+        session.refresh(sample)
+        
+        return SampleResponse(
+            id=sample.id,
+            submission_id=sample.submission_id,
+            name=sample.name,
+            volume_ul=sample.volume_ul,
+            qubit_ng_per_ul=sample.qubit_ng_per_ul,
+            nanodrop_ng_per_ul=sample.nanodrop_ng_per_ul,
+            a260_a280=sample.a260_a280,
+            a260_a230=sample.a260_a230,
+            status=notes_data.get("status", "pending"),
+            notes=notes_data.get("notes"),
+            created_at=sample.created_at,
+            updated_at=sample.created_at
+        )
 
 
 @router.delete(
@@ -922,25 +788,18 @@ async def delete_sample(
     container: Container = Depends(get_container_dependency)
 ):
     """Delete a sample."""
-    try:
-        # Stub implementation - sample deletion not fully implemented in new system
-        from sqlmodel import select
+    from sqlmodel import select
+    
+    with open_session() as session:
+        sample = session.exec(
+            select(LegacySample).where(
+                LegacySample.id == sample_id,
+                LegacySample.submission_id == submission_id
+            )
+        ).first()
         
-        with open_session() as session:
-            sample = session.exec(
-                select(LegacySample).where(
-                    LegacySample.id == sample_id,
-                    LegacySample.submission_id == submission_id
-                )
-            ).first()
-            
-            if not sample:
-                raise HTTPException(status_code=404, detail="Sample not found")
-            
-            session.delete(sample)
-            session.commit()
-            
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        if not sample:
+            raise HTTPException(status_code=404, detail="Sample not found")
+        
+        session.delete(sample)
+        session.commit()

@@ -1,5 +1,6 @@
 """FastAPI application with versioned API."""
 
+import logging
 from contextlib import asynccontextmanager
 from typing import Any, AsyncGenerator, Dict, List
 
@@ -12,6 +13,8 @@ from ...infrastructure.config.settings import get_settings
 from ...application.container import init_container, close_container
 from ...shared.exceptions import APIException, BaseException as AppException
 from .v1.routers import submissions
+
+logger = logging.getLogger(__name__)
 
 # API metadata
 API_TITLE = "PDF Slurper API"
@@ -161,16 +164,29 @@ def create_app() -> FastAPI:
     @app.exception_handler(AppException)
     async def app_exception_handler(request: Request, exc: AppException):
         """Handle application exceptions."""
+        logger.exception(
+            "Application error handling %s %s", request.method, request.url.path
+        )
         return JSONResponse(
             status_code=500,
             content={
                 "error": exc.to_dict()
             }
         )
-    
+
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):
-        """Handle general exceptions."""
+        """Handle general exceptions.
+
+        Anything reaching here is an unhandled defect, so the traceback must
+        land in the logs. Endpoints previously caught Exception themselves and
+        returned str(e) with no traceback recorded anywhere, which is how a
+        broken import in the PUT handler went unnoticed - every call returned
+        a 500 that looked like a normal error response.
+        """
+        logger.exception(
+            "Unhandled error serving %s %s", request.method, request.url.path
+        )
         return JSONResponse(
             status_code=500,
             content={

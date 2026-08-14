@@ -12,7 +12,7 @@ from ....domain.models.value_objects import SubmissionId
 from ....domain.repositories.submission_repository import SubmissionRepository
 from ....domain.repositories.base import Pagination, Page
 from ..models import SubmissionORM, SampleORM
-from ..mappers import DomainMapper
+from ..mappers import QC_STATUS_SPELLINGS, DomainMapper
 from ..database import Database
 
 logger = logging.getLogger(__name__)
@@ -477,21 +477,17 @@ class SQLSubmissionRepository(SubmissionRepository):
                 "pending": 0
             }
             
-            # Get QC status counts from v2 samples
+            # Get QC status counts from v2 samples. Count every spelling of
+            # each status: the application writes passed/failed while older
+            # rows use pass/fail, and counting only one form made genuinely
+            # QC'd samples invisible here.
             qc_counts = {}
-            for qc_status in ["pending", "pass", "warning", "fail"]:
-                count = session.exec(
+            for canonical, spellings in QC_STATUS_SPELLINGS.items():
+                qc_counts[canonical] = session.exec(
                     select(func.count()).select_from(SampleORM).where(
-                        SampleORM.qc_status == qc_status
+                        col(SampleORM.qc_status).in_(spellings)
                     )
                 ).one() or 0
-                # Map 'pass' to 'passed' and 'fail' to 'failed' for frontend compatibility
-                mapped_status = qc_status
-                if qc_status == "pass":
-                    mapped_status = "passed"
-                elif qc_status == "fail":
-                    mapped_status = "failed"
-                qc_counts[mapped_status] = count
             
             # Count NULL qc_status as 'pending'
             null_qc_count = session.exec(
