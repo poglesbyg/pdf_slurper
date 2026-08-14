@@ -42,7 +42,7 @@ oc project $NAMESPACE || {
 
 # Build and push API image
 echo -e "\n${GREEN}Building API image...${NC}"
-echo "Using Dockerfile.v2 for API server"
+echo "Using Dockerfile for API server"
 
 # Check if BuildConfig exists
 if oc get bc pdf-slurper-api &> /dev/null; then
@@ -53,7 +53,7 @@ else
     oc new-build --name=pdf-slurper-api \
         --binary \
         --strategy=docker \
-        --dockerfile=Dockerfile.v2
+        --dockerfile=Dockerfile
     oc start-build pdf-slurper-api --from-dir=. --follow
 fi
 

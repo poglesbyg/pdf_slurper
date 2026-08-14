@@ -99,7 +99,7 @@ spec:
   strategy:
     type: Docker
     dockerStrategy:
-      dockerfilePath: Dockerfile.v2
+      dockerfilePath: Dockerfile
   successfulBuildsHistoryLimit: 3
   failedBuildsHistoryLimit: 3
 EOF
@@ -131,7 +131,7 @@ EOF
 
 # Build API image
 echo -e "\n${GREEN}Building API image...${NC}"
-echo "Starting binary build with Dockerfile.v2..."
+echo "Starting binary build with Dockerfile..."
 
 # Create a temporary directory for the build context
 TEMP_BUILD_DIR=$(mktemp -d)

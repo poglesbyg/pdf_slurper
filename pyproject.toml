@@ -59,3 +59,19 @@ pdf_slurper = ["templates/*.html"]
 
 [tool.uv]
 package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# `src` is a source tree, not an installed package, so put the repo root on sys.path.
+pythonpath = ["."]
+# E2E tests need Playwright plus a running API and web UI, so they are opt-in:
+#   uv run pytest tests/e2e
+addopts = "--ignore=tests/e2e"
+
+[tool.ruff]
+target-version = "py311"
+exclude = ["alembic", "web-static", "web-build"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true

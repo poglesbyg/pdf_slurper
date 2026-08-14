@@ -237,7 +237,7 @@ class TestSubmissionRepository:
         """Helper to create submission."""
         from src.domain.models.submission import Submission, SubmissionMetadata, PDFSource
         from src.domain.models.sample import Sample, Measurements
-        from src.domain.models.value_objects import EmailAddress
+        from src.domain.models.value_objects import EmailAddress, SampleId
         from pathlib import Path
         
         metadata = SubmissionMetadata(

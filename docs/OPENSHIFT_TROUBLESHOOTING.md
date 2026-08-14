@@ -46,7 +46,7 @@ oc project dept-barc
 oc new-build --name=pdf-slurper-v2 \
   --binary \
   --strategy=docker \
-  --dockerfile=Dockerfile.v2
+  --dockerfile=Dockerfile
 
 oc start-build pdf-slurper-v2 --from-dir=. --follow
 

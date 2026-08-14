@@ -71,7 +71,7 @@ items:
       strategy:
         type: Docker
         dockerStrategy:
-          dockerfilePath: Dockerfile.v2
+          dockerfilePath: Dockerfile
           buildArgs:
             - name: VERSION
               value: "2.0.0"

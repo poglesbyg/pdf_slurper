@@ -17,3 +17,30 @@ deployment_secrets.txt
 secrets.yaml
 openshift/secrets.yaml
 .env*
+
+# Databases - may contain real submission data
+*.db
+*.sqlite3
+.data/
+data/
+
+# Lab PDFs - may contain requester names and contact details
+*.pdf
+
+# Runtime output
+uploads/
+logs/
+htmlcov/
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build output
+web-build/
+web-build.tar.gz
+node_modules/
+static/css/styles.css
+
+# OS
+.DS_Store

@@ -43,8 +43,8 @@ else
     echo "⚠ ImageStream not found. Building image..."
     
     # Option 1: Build from Dockerfile (if you have source code access)
-    if [ -f "../Dockerfile.v2" ]; then
-        echo "Building from Dockerfile.v2..."
+    if [ -f "../Dockerfile" ]; then
+        echo "Building from Dockerfile..."
         oc new-build --name=${APP_NAME}-${VERSION} \
             --binary \
             --strategy=docker
@@ -56,7 +56,7 @@ else
         # Tag the image
         oc tag ${APP_NAME}-${VERSION}:latest ${APP_NAME}:${VERSION}
     else
-        echo "⚠ Dockerfile.v2 not found. You'll need to push image manually."
+        echo "⚠ Dockerfile not found. You'll need to push image manually."
         echo "  Run: docker push ${REGISTRY}/${NAMESPACE}/${APP_NAME}:${VERSION}"
     fi
 fi
