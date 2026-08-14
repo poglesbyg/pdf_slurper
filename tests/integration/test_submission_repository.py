@@ -224,17 +224,25 @@ class TestSubmissionRepository:
         
         assert stats["total_submissions"] == 1
         assert stats["total_samples"] == len(sample_submission.samples)
-        assert "status_counts" in stats
-        assert "qc_status_counts" in stats
+        # Key names produced by this (v2) repository and read by
+        # src/presentation/api/v1/routers/submissions.py. The legacy
+        # pdf_slurper.db uses status_counts/qc_status_counts instead.
+        assert "workflow_status" in stats
+        assert "qc_status" in stats
     
     async def _create_submission(
         self,
         submission_id: str,
-        email: str = "test@test.com",
-        lab: str = "Test Lab",
+        email: str = "user@example.com",
+        lab: str = "Genomics Lab",
         identifier: str = "TEST-001"
     ):
-        """Helper to create submission."""
+        """Helper to create submission.
+
+        Defaults deliberately avoid the substring "TEST" outside `identifier`:
+        repo.search() matches identifier, title, requester, lab and
+        service_requested, so shared defaults would match every row.
+        """
         from src.domain.models.submission import Submission, SubmissionMetadata, PDFSource
         from src.domain.models.sample import Sample, Measurements
         from src.domain.models.value_objects import EmailAddress, SampleId
@@ -242,8 +250,8 @@ class TestSubmissionRepository:
         
         metadata = SubmissionMetadata(
             identifier=identifier,
-            service_requested="Test Service",
-            requester="Test User",
+            service_requested="Sequencing Service",
+            requester="Jane Doe",
             requester_email=EmailAddress(email),
             lab=lab
         )
