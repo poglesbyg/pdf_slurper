@@ -5,6 +5,7 @@ a sample carrying an A260/A280 reading, and the PUT failure was swallowed by a
 broad `except Exception` and re-raised as a generic 500.
 """
 
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -12,9 +13,12 @@ import pytest
 
 # Importing the ORM models registers them on SQLModel.metadata before
 # create_tables() runs.
-import src.infrastructure.persistence.models  # noqa: F401
+import src.infrastructure.persistence.models as orm
 from src.application.container import Container
-from src.presentation.api.v1.routers.submissions import update_submission_metadata
+from src.presentation.api.v1.routers.submissions import (
+    get_global_statistics,
+    update_submission_metadata,
+)
 from src.presentation.api.v1.schemas.submission import UpdateSubmissionRequest
 
 
@@ -118,3 +122,49 @@ async def test_put_submission_metadata_updates_and_persists(container, fake_pdf,
     # And the change actually reached the database, not just the response.
     reloaded = await container.submission_repository.get(submission.id)
     assert reloaded.metadata.lab == "Updated Lab"
+
+
+@pytest.mark.asyncio
+async def test_global_statistics_reports_real_qc_counts(container):
+    """The dashboard's Passed/Failed tiles were always zero.
+
+    /statistics computed the counts under qc_status but never mapped them to
+    passed_samples/failed_samples, which is what dashboard.html renders.
+    """
+    submission_id = str(uuid.uuid4())
+    qc_values = ["pass"] * 5 + ["fail"] * 2 + ["warning"] * 1 + [None] * 3
+
+    with container.database.get_session() as session:
+        session.add(
+            orm.SubmissionORM(
+                id=submission_id,
+                created_at=datetime.now(),
+                source_file="stats.pdf",
+                source_sha256="stats-hash",
+                page_count=1,
+            )
+        )
+        for i, qc in enumerate(qc_values):
+            session.add(
+                orm.SampleORM(
+                    id=f"sample_{i}",
+                    submission_id=submission_id,
+                    row_index=i,
+                    table_index=0,
+                    page_index=0,
+                    name=f"S{i}",
+                    qc_status=qc,
+                )
+            )
+        session.commit()
+
+    stats = await get_global_statistics(container=container)
+
+    # Nested breakdown, unchanged.
+    assert stats.qc_status == {"passed": 5, "failed": 2, "warning": 1, "pending": 3}
+
+    # Flat counts the dashboard actually binds to.
+    assert stats.passed_samples == 5
+    assert stats.failed_samples == 2
+    assert stats.pending_samples == 3
+    assert stats.total_samples == len(qc_values)

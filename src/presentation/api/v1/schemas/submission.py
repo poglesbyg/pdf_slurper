@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from typing import List, Optional, Dict, Any
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 
 class SubmissionMetadataResponse(BaseModel):
@@ -199,6 +199,24 @@ class StatisticsResponse(BaseModel):
     samples_processed: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode="after")
+    def _derive_flat_qc_counts(self) -> "StatisticsResponse":
+        """Fill the flat QC counts from the qc_status breakdown.
+
+        The dashboard reads passed_samples/failed_samples directly, but every
+        producer of this schema supplies the counts nested under qc_status.
+        Deriving here means neither endpoint can forget the mapping and leave
+        the dashboard rendering zeros.
+
+        Both producers normalize to the same keys: the repository maps
+        pass/fail -> passed/failed, and QCStatus already uses those values.
+        """
+        if self.qc_status:
+            self.passed_samples = self.qc_status.get("passed", 0)
+            self.failed_samples = self.qc_status.get("failed", 0)
+            self.pending_samples = self.qc_status.get("pending", 0)
+        return self
 
 
 class SampleRequest(BaseModel):
