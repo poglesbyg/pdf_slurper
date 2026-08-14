@@ -11,10 +11,10 @@ from playwright.async_api import async_playwright, expect
 import json
 import aiohttp
 
-# Configuration
-BASE_URL = "https://pdf-slurper-dept-barc.apps.cloudapps.unc.edu"
-API_URL = "https://pdf-slurper-v2-dept-barc.apps.cloudapps.unc.edu"
-TEST_PDF = "HTSF--JL-147_quote_160217072025.pdf"
+# Configuration (override via environment to target another deployment)
+BASE_URL = os.environ.get("E2E_BASE_URL", "https://pdf-slurper-dept-barc.apps.cloudapps.unc.edu")
+API_URL = os.environ.get("E2E_API_URL", "https://pdf-slurper-v2-dept-barc.apps.cloudapps.unc.edu")
+TEST_PDF = os.environ.get("E2E_TEST_PDF", "HTSF--JL-147_quote_160217072025.pdf")
 TIMEOUT = 30000  # 30 seconds
 
 # Test data

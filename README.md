@@ -15,19 +15,20 @@ A uv-based Python tool and web app for extracting ("slurping") structured data f
 
 ## Requirements
 
-- Python 3.13 (managed by uv)
+- Python 3.11+ (managed by uv; CI covers 3.11–3.13)
 - macOS/Linux
 - Optional: Docker, OpenShift CLI (`oc`) for deployment
+
+You supply your own lab PDFs — sample PDFs are not committed to this repo.
 
 ## Quick start (CLI)
 
 ```bash
-cd /Users/paulgreenwood/Dev/20250814/pdf_slurper
 uv sync
 uv run pdf-slurp db-init
-uv run pdf-slurp info "/Users/paulgreenwood/Dev/20250814/HTSF--JL-147_quote_160217072025.pdf"
-uv run pdf-slurp tables "/Users/paulgreenwood/Dev/20250814/HTSF--JL-147_quote_160217072025.pdf" --pages "1-2" --output -
-uv run pdf-slurp slurp "/Users/paulgreenwood/Dev/20250814/HTSF--JL-147_quote_160217072025.pdf"
+uv run pdf-slurp info "path/to/your.pdf"
+uv run pdf-slurp tables "path/to/your.pdf" --pages "1-2" --output -
+uv run pdf-slurp slurp "path/to/your.pdf"
 uv run pdf-slurp list-submissions
 uv run pdf-slurp show-submission <submission_id>
 uv run pdf-slurp list-samples <submission_id> --limit 20
@@ -44,7 +45,6 @@ Notes:
 ## Web server
 
 ```bash
-cd /Users/paulgreenwood/Dev/20250814/pdf_slurper
 uv run pdf-slurp-web
 # open http://127.0.0.1:8000
 ```
@@ -90,21 +90,54 @@ Sample:
 ## Development
 
 ```bash
-cd /Users/paulgreenwood/Dev/20250814/pdf_slurper
 uv sync
 # examples
 uv run pdf-slurp list-submissions
 ```
 
+### Running locally
+
+```bash
+python3 start_combined.py   # API + web UI in one process
+```
+
+Or run them separately with `run_api.py` and `run_web_ui.py`.
+`run_api.py` is the container entrypoint used by the Dockerfile and k8s/OpenShift manifests.
+
+### Tests
+
+```bash
+uv run pytest
+```
+
+End-to-end tests are excluded by default — they need Playwright plus a running API and
+web UI. To run them against a live deployment:
+
+```bash
+E2E_BASE_URL=http://localhost:3000 E2E_API_URL=http://localhost:8080 E2E_TEST_PDF=path/to/your.pdf uv run pytest tests/e2e
+```
+
 Recommended (future):
 - Pre-commit (black, ruff, isort, mypy)
-- Tests (pytest): unit tests for mapping and parsing, integration for CLI/web
-- Alembic migrations
+- Expand unit coverage for mapping and parsing
+
+## Documentation
+
+Additional docs live in [`docs/`](docs/):
+
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — system design and module layout
+- [LOCAL_SETUP_GUIDE.md](docs/LOCAL_SETUP_GUIDE.md) — detailed local setup
+- [API_CRUD_DOCUMENTATION.md](docs/API_CRUD_DOCUMENTATION.md) — REST API reference
+- [MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md) — v1 → v2 migration
+- [PRODUCTION_DEPLOYMENT.md](docs/PRODUCTION_DEPLOYMENT.md) — production deployment
+- [WEB_UI_DEPLOYMENT.md](docs/WEB_UI_DEPLOYMENT.md) — split API / web UI containers
+- [OPENSHIFT_TROUBLESHOOTING.md](docs/OPENSHIFT_TROUBLESHOOTING.md) — OpenShift issues
+- [TAILWIND_PRODUCTION.md](docs/TAILWIND_PRODUCTION.md) — building Tailwind CSS for production
+- [SECURITY_INCIDENT_RESPONSE.md](docs/SECURITY_INCIDENT_RESPONSE.md) — prior secrets incident
 
 ## Docker
 
 ```bash
-cd /Users/paulgreenwood/Dev/20250814/pdf_slurper
 docker build -t pdf-slurper:local .
 docker run --rm -p 8080:8080 \
   -e PORT=8080 -e HOST=0.0.0.0 \

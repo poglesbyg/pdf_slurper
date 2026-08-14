@@ -99,9 +99,9 @@ class SubmissionService:
                     try:
                         as_of = datetime.strptime(as_of_str, fmt)
                         break
-                    except:
+                    except (ValueError, TypeError):
                         pass
-            except:
+            except (ValueError, TypeError):
                 pass
         
         if expires_str:
@@ -110,9 +110,9 @@ class SubmissionService:
                     try:
                         expires_on = datetime.strptime(expires_str, fmt)
                         break
-                    except:
+                    except (ValueError, TypeError):
                         pass
-            except:
+            except (ValueError, TypeError):
                 pass
         
         # Handle PIs and financial contacts as lists
@@ -199,7 +199,7 @@ class SubmissionService:
                     unit="µL"
                 ) if sample_data.get("volume_ul") else None,
                 a260_a280=QualityRatio(
-                    ratio_260_280=sample_data.get("a260_a280")
+                    value=sample_data.get("a260_a280")
                 ) if sample_data.get("a260_a280") else None
             )
             sample = Sample(

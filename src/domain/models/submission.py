@@ -6,7 +6,7 @@ from typing import List, Optional, Dict, Any
 from pathlib import Path
 
 from .value_objects import (
-    SubmissionId, EmailAddress, Organism, DateRange
+    SubmissionId, EmailAddress, Organism
 )
 from .sample import Sample
 
@@ -173,9 +173,8 @@ class Submission:
     
     def get_statistics(self) -> Dict[str, Any]:
         """Get submission statistics."""
-        from .value_objects import WorkflowStatus, QCStatus
         
-        stats = {
+        stats: Dict[str, Any] = {
             'total_samples': len(self.samples),
             'workflow_status': {},
             'qc_status': {},

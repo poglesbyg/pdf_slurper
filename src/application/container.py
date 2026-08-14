@@ -1,12 +1,16 @@
 """Dependency injection container."""
 
-from typing import Optional
-from functools import lru_cache
+from typing import Optional, TYPE_CHECKING
 import logging
 
 from ..infrastructure.config.settings import Settings, get_settings
 from ..infrastructure.persistence.database import Database
 from ..domain.repositories.submission_repository import SubmissionRepository
+
+if TYPE_CHECKING:
+    # Imported lazily at runtime inside the properties below to avoid import cycles.
+    from .services.submission_service import SubmissionService
+    from ..infrastructure.pdf.processor import PDFProcessor
 
 
 logger = logging.getLogger(__name__)
@@ -75,9 +79,12 @@ class Container:
         return self._submission_service
     
     @property
-    def sample_service(self) -> 'SampleService':
-        """Get sample service."""
-        # Implement similarly to submission_service
+    def sample_service(self):
+        """Get sample service.
+
+        Not implemented: there is no SampleService yet. Implement it similarly to
+        submission_service and restore the return annotation when it exists.
+        """
         raise NotImplementedError
     
     def close(self) -> None:

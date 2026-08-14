@@ -151,7 +151,10 @@ class SampleResponse(BaseModel):
     a260_a230: Optional[float] = None
     status: Optional[str] = Field(default="received")
     qc_status: Optional[str] = Field(default="pending")
-    
+    notes: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -184,7 +187,17 @@ class StatisticsResponse(BaseModel):
     failed_samples: int = 0
     pending_samples: int = 0
     average_quality: Optional[float] = None
-    
+
+    # Fields populated by the statistics endpoint. Without these declared,
+    # Pydantic silently drops them and the endpoint returns only the counts.
+    workflow_status: Optional[Dict[str, int]] = None
+    qc_status: Optional[Dict[str, int]] = None
+    average_concentration: Optional[float] = None
+    average_volume: Optional[float] = None
+    average_quality_score: Optional[float] = None
+    samples_with_location: Optional[int] = None
+    samples_processed: Optional[int] = None
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -198,3 +211,4 @@ class SampleRequest(BaseModel):
     a260_a280: Optional[float] = Field(None, description="A260/A280 ratio")
     a260_a230: Optional[float] = Field(None, description="A260/A230 ratio")
     status: Optional[str] = Field("received", description="Sample status")
+    notes: Optional[str] = Field(None, description="Free-text notes")

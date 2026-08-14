@@ -174,12 +174,10 @@ class Settings(BaseSettings):
     # OpenShift specific
     openshift_build_name: Optional[str] = Field(
         default=None,
-        env="OPENSHIFT_BUILD_NAME",
         description="OpenShift build name"
     )
     openshift_build_namespace: Optional[str] = Field(
         default=None,
-        env="OPENSHIFT_BUILD_NAMESPACE",
         description="OpenShift namespace"
     )
     
@@ -200,6 +198,10 @@ class Settings(BaseSettings):
         if v.startswith("sqlite://"):
             # Ensure absolute path for SQLite
             path = v.replace("sqlite:///", "").replace("./", "")
+            # ":memory:" is not a filesystem path - rewriting it would create a
+            # real file named ":memory:" and silently persist "in-memory" data.
+            if path == ":memory:" or path.startswith(":memory:"):
+                return v
             if not path.startswith("/"):
                 # Only add data_dir if path is relative
                 data_dir = info.data.get("data_dir", Path("data"))

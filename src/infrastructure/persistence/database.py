@@ -5,7 +5,12 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import AsyncGenerator, Generator, Optional
 
 from sqlalchemy import create_engine, Engine
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import sessionmaker
 from sqlmodel import SQLModel, Session
 
@@ -33,7 +38,7 @@ class Database:
         
         # Async engine and session (if URL supports async)
         self._async_engine: Optional[AsyncEngine] = None
-        self._async_session_factory: Optional[sessionmaker] = None
+        self._async_session_factory: Optional[async_sessionmaker[AsyncSession]] = None
         
         self._is_async = self._check_async_support(database_url)
     
@@ -85,10 +90,10 @@ class Database:
         return self._session_factory
     
     @property
-    def async_session_factory(self) -> sessionmaker:
+    def async_session_factory(self) -> async_sessionmaker[AsyncSession]:
         """Get async session factory."""
         if self._async_session_factory is None:
-            self._async_session_factory = sessionmaker(
+            self._async_session_factory = async_sessionmaker(
                 bind=self.async_engine,
                 class_=AsyncSession,
                 expire_on_commit=False

@@ -131,7 +131,7 @@ class Sample:
             issues.append("No quality ratio measurement available")
         
         # Calculate score
-        score_components = []
+        score_components: List[float] = []
         if self.measurements.best_concentration:
             score_components.append(100 if passed_conc else 0)
         if self.measurements.volume:

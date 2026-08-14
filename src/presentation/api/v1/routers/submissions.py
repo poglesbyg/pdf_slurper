@@ -1,11 +1,10 @@
 """Submission API routes."""
 
-from typing import List, Optional
+from typing import Optional, Union
 from pathlib import Path
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File, Form
-from fastapi.responses import JSONResponse
 import tempfile
 import os
 
@@ -15,33 +14,41 @@ from src.application.container import Container
 from pdf_slurper.db import Submission as LegacySubmission, Sample as LegacySample, open_session
 from sqlmodel import select, func
 
+from src.domain.models.value_objects import SubmissionId, WorkflowStatus, EmailAddress
+from src.shared.exceptions import (
+    EntityNotFoundException,
+    DuplicateEntityException
+)
+from ..schemas.submission import (
+    SubmissionResponse,
+    SubmissionListResponse,
+    UpdateSubmissionRequest,
+    ApplyQCRequest,
+    QCResultResponse,
+    BatchUpdateStatusRequest,
+    StatisticsResponse,
+    SubmissionMetadataResponse,
+    SampleRequest,
+    SampleResponse
+)
+
+
 def get_container_dependency():
     """Get container dependency for FastAPI."""
     # This would be properly initialized in production
     from src.infrastructure.config.settings import Settings
     return Container(Settings())
 
-from src.domain.models.value_objects import SubmissionId, WorkflowStatus
-from src.shared.exceptions import (
-    EntityNotFoundException,
-    DuplicateEntityException,
-    InvalidRequestException
-)
-from ..schemas.submission import (
-    SubmissionResponse,
-    SubmissionListResponse,
-    CreateSubmissionRequest,
-    UpdateSubmissionRequest,
-    ApplyQCRequest,
-    QCResultResponse,
-    BatchUpdateStatusRequest,
-    SearchRequest,
-    StatisticsResponse,
-    SubmissionMetadataResponse,
-    SampleRequest,
-    SampleResponse,
-    SampleListResponse
-)
+
+def _email_str(value: Union[str, EmailAddress, None]) -> Optional[str]:
+    """Normalize a requester email to a plain string.
+
+    Metadata may carry either an EmailAddress value object or a bare string
+    depending on whether it came from the domain layer or straight from the DB.
+    """
+    if value is None:
+        return None
+    return value.value if isinstance(value, EmailAddress) else value
 
 router = APIRouter(
     prefix="/submissions",
@@ -81,7 +88,7 @@ async def create_submission_from_upload(
     """Create submission from uploaded PDF file."""
     try:
         # Validate file type
-        if not pdf_file.filename.lower().endswith('.pdf'):
+        if not pdf_file.filename or not pdf_file.filename.lower().endswith('.pdf'):
             raise HTTPException(status_code=400, detail="File must be a PDF")
         
         # Save uploaded file to temporary location
@@ -125,7 +132,7 @@ async def create_submission_from_upload(
                 identifier=submission.metadata.identifier,
                 service_requested=submission.metadata.service_requested,
                 requester=submission.metadata.requester,
-                requester_email=submission.metadata.requester_email.value if submission.metadata.requester_email and hasattr(submission.metadata.requester_email, 'value') else submission.metadata.requester_email,
+                requester_email=_email_str(submission.metadata.requester_email),
                 lab=submission.metadata.lab,
                 organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
                 contains_human_dna=submission.metadata.contains_human_dna,
@@ -253,7 +260,7 @@ async def list_submissions(
                     identifier=submission.metadata.identifier,
                     service_requested=submission.metadata.service_requested,
                     requester=submission.metadata.requester,
-                    requester_email=submission.metadata.requester_email.value if submission.metadata.requester_email and hasattr(submission.metadata.requester_email, 'value') else submission.metadata.requester_email,
+                    requester_email=_email_str(submission.metadata.requester_email),
                     lab=submission.metadata.lab,
                     organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
                     contains_human_dna=submission.metadata.contains_human_dna
@@ -423,7 +430,7 @@ async def get_submission(
                 identifier=submission.metadata.identifier,
                 service_requested=submission.metadata.service_requested,
                 requester=submission.metadata.requester,
-                requester_email=submission.metadata.requester_email.value if submission.metadata.requester_email and hasattr(submission.metadata.requester_email, 'value') else submission.metadata.requester_email,
+                requester_email=_email_str(submission.metadata.requester_email),
                 lab=submission.metadata.lab,
                 organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
                 contains_human_dna=submission.metadata.contains_human_dna,
@@ -575,12 +582,11 @@ async def update_submission_metadata(
     """Update submission metadata via PUT."""
     # Simplified implementation that works
     try:
-        from src.infrastructure.persistence.models import SubmissionORM, SampleORM
-        from src.infrastructure.persistence.database import get_session
+        from src.infrastructure.persistence.models import SubmissionORM
         from sqlmodel import select
-        
+
         # Get the submission from database
-        with next(get_session()) as session:
+        with container.database.get_session() as session:
             statement = select(SubmissionORM).where(SubmissionORM.id == submission_id)
             submission_orm = session.exec(statement).first()
             
@@ -683,7 +689,7 @@ async def update_submission_patch(
                 identifier=submission.metadata.identifier,
                 service_requested=submission.metadata.service_requested,
                 requester=submission.metadata.requester,
-                requester_email=submission.metadata.requester_email.value if submission.metadata.requester_email and hasattr(submission.metadata.requester_email, 'value') else submission.metadata.requester_email,
+                requester_email=_email_str(submission.metadata.requester_email),
                 lab=submission.metadata.lab,
                 organism=submission.metadata.organism.species if submission.metadata.organism and hasattr(submission.metadata.organism, 'species') else (submission.metadata.organism if isinstance(submission.metadata.organism, str) else None),
                 contains_human_dna=submission.metadata.contains_human_dna,

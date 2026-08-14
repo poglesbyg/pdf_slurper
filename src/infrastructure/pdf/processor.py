@@ -111,7 +111,7 @@ class PDFProcessor:
                                 "headers": table[0] if table else [],
                                 "rows": table[1:] if len(table) > 1 else []
                             })
-        except Exception as e:
+        except Exception:
             # Return empty tables if extraction fails
             return []
         
@@ -158,7 +158,7 @@ class PDFProcessor:
             return None
         
         # Look for sample identifiers or measurements
-        sample_data = {}
+        sample_data: Dict[str, Any] = {}
         
         for i, (header, value) in enumerate(zip(headers, row)):
             if not header:
@@ -225,7 +225,7 @@ class PDFProcessor:
     
     def _parse_text_metadata(self, text: str) -> Dict[str, Any]:
         """Parse HTSF laboratory form metadata from text content."""
-        metadata = {}
+        metadata: Dict[str, Any] = {}
         lines = text.split('\n')
         
         # Extract HTSF identifier
