@@ -71,3 +71,32 @@ class TestStatisticsResponseFields:
         assert dumped["average_volume"] == 30.0
         assert dumped["samples_with_location"] == 110
         assert dumped["samples_processed"] == 5
+
+    def test_flat_counts_are_derived_from_qc_status(self):
+        """The dashboard's Passed/Failed tiles read the flat counts.
+
+        Producers only supply the nested qc_status breakdown, so without the
+        derivation these stay 0 and the dashboard renders zeros forever.
+        """
+        response = StatisticsResponse(
+            total_samples=11,
+            qc_status={"passed": 5, "failed": 2, "warning": 1, "pending": 3},
+        )
+
+        assert response.passed_samples == 5
+        assert response.failed_samples == 2
+        assert response.pending_samples == 3
+
+    def test_missing_qc_status_leaves_counts_at_zero(self):
+        response = StatisticsResponse(total_submissions=1)
+
+        assert response.passed_samples == 0
+        assert response.failed_samples == 0
+        assert response.pending_samples == 0
+
+    def test_partial_qc_status_defaults_absent_keys(self):
+        response = StatisticsResponse(qc_status={"pending": 7})
+
+        assert response.pending_samples == 7
+        assert response.passed_samples == 0
+        assert response.failed_samples == 0
