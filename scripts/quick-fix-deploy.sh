@@ -32,8 +32,8 @@ oc delete bc pdf-slurper-web --ignore-not-found=true
 # Step 3: Create new BuildConfigs without dockerfilePath (use default Dockerfile)
 echo -e "\n${GREEN}Step 3: Creating fixed BuildConfigs...${NC}"
 
-# For API - we'll rename Dockerfile.v2 temporarily
-echo "Creating API BuildConfig (using Dockerfile.v2)..."
+# For API - we'll rename Dockerfile temporarily
+echo "Creating API BuildConfig (using Dockerfile)..."
 oc new-build --name=pdf-slurper-api \
   --image-stream=pdf-slurper-api:latest \
   --binary=true \
@@ -54,7 +54,7 @@ echo "Preparing API build context in $TEMP_API_DIR"
 
 # Copy everything needed for the API build
 cp -r pyproject.toml README.md pdf_slurper src "$TEMP_API_DIR/"
-cp Dockerfile.v2 "$TEMP_API_DIR/Dockerfile"  # Rename to default Dockerfile
+cp Dockerfile "$TEMP_API_DIR/Dockerfile"  # Rename to default Dockerfile
 
 # Start the API build
 cd "$TEMP_API_DIR"
@@ -311,6 +311,6 @@ echo "curl -k https://$API_URL/api/health"
 
 echo -e "\n${YELLOW}If builds still fail, try manual Docker build:${NC}"
 echo "# Build locally and push:"
-echo "docker build -f Dockerfile.v2 -t $NAMESPACE/pdf-slurper:v2 ."
+echo "docker build -f Dockerfile -t $NAMESPACE/pdf-slurper:v2 ."
 echo "docker build -f Dockerfile.web -t $NAMESPACE/pdf-slurper-web:v2 ."
 echo "# Then push to OpenShift registry"

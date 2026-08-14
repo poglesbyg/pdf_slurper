@@ -52,7 +52,7 @@ uv run python scripts/parallel_test.py HTSF--JL-147_quote_160217072025.pdf
 #### 2.1 Build Docker Image
 ```bash
 # Build v2 image
-docker build -f Dockerfile.v2 -t pdf-slurper:v2 \
+docker build -f Dockerfile -t pdf-slurper:v2 \
   --build-arg VERSION=2.0.0 \
   --build-arg BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ') \
   --build-arg VCS_REF=$(git rev-parse --short HEAD) .

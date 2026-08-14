@@ -46,7 +46,7 @@ oc get route pdf-slurper
 oc new-build --name=pdf-slurper-api \
   --binary \
   --strategy=docker \
-  --dockerfile-path=Dockerfile.v2
+  --dockerfile-path=Dockerfile
 
 oc start-build pdf-slurper-api --from-dir=. --follow
 
@@ -78,7 +78,7 @@ cd scripts
 
 ```bash
 # Build API image
-docker build -f Dockerfile.v2 -t pdf-slurper-api:latest .
+docker build -f Dockerfile -t pdf-slurper-api:latest .
 
 # Build Web UI image  
 docker build -f Dockerfile.web -t pdf-slurper-web:latest .

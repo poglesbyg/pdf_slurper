@@ -5,17 +5,23 @@ Tests all CRUD functionality before OpenShift deployment
 """
 
 import asyncio
+import os
 import time
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
 
-# Configuration
-BASE_URL = "http://localhost:3000"  # Local Web UI
-API_URL = "http://localhost:8080"   # Local API
+# Configuration (override via environment for other deployments)
+BASE_URL = os.environ.get("E2E_BASE_URL", "http://localhost:3000")  # Web UI
+API_URL = os.environ.get("E2E_API_URL", "http://localhost:8080")    # API
 
 # Test data
 TEST_STORAGE_LOCATION = "Building A - Room 101 - Freezer 3"
-TEST_PDF_PATH = "/Users/paulgreenwood/Dev/20250814/pdf_slurper/HTSF--JL-147_quote_160217072025.pdf"
+# Supply your own sample PDF; see docs/LOCAL_SETUP_GUIDE.md
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TEST_PDF_PATH = os.environ.get(
+    "E2E_TEST_PDF",
+    str(REPO_ROOT / "HTSF--JL-147_quote_160217072025.pdf"),
+)
 
 
 async def test_api_health(page):

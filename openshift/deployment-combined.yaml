@@ -74,7 +74,7 @@ items:
       strategy:
         type: Docker
         dockerStrategy:
-          dockerfilePath: Dockerfile.v2
+          dockerfilePath: Dockerfile
       triggers:
         - type: ConfigChange
 
